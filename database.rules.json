@@ -67,6 +67,21 @@
         }
       }
     },
+    "aclb": {
+      "$board": {
+        ".read": "$board === 'all' || $board.beginsWith('w')",
+        ".indexOn": ["p"],
+        "$id": {
+          ".write": "newData.exists() && $id.length >= 12 && $id.length <= 40 && ($board === 'all' || $board.beginsWith('w'))",
+          ".validate": "newData.hasChildren(['n', 'p', 'w', 't']) && newData.child('t').val() === now && ((!data.exists() && newData.child('w').val() === 1 && newData.child('p').val() >= 1 && newData.child('p').val() <= 8) || (data.exists() && newData.child('n').val() === data.child('n').val() && newData.child('w').val() === data.child('w').val() + 1 && newData.child('p').val() - data.child('p').val() >= 1 && newData.child('p').val() - data.child('p').val() <= 8 && now - data.child('t').val() >= 30000))",
+          "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+          "p": { ".validate": "newData.isNumber()" },
+          "w": { ".validate": "newData.isNumber()" },
+          "t": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
     "lb": {
       "$board": {
         ".read": "$board === 'all' || $board.beginsWith('w')",

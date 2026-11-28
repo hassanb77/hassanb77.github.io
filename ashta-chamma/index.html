@@ -233,6 +233,20 @@ input.txt{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius
 .share-grid a,.share-grid button{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-weight:700;text-decoration:none;color:var(--text);min-height:46px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a1a12;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:80;max-width:calc(100vw - 32px);text-align:center;animation:fade .2s}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:70;width:100vw;height:100vh}
+/* leaderboard */
+.lb{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.lb li{display:grid;grid-template-columns:30px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:11px;background:var(--chip);border:1px solid var(--border)}
+.lb li.me{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.lb .pos{font-size:15px;font-weight:800;text-align:center;color:var(--muted)}
+.lb .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lb .wn{color:var(--muted);font-size:12px}
+.lb .pt{font-weight:800;color:var(--accent);min-width:44px;text-align:right}
+.lb .empty{grid-column:1/-1;color:var(--muted);font-weight:500}
+.lb.mini{margin-top:0}.lb.mini li{padding:6px 8px;font-size:13.5px}
+#lbModal .lb{max-height:min(52vh,460px);overflow:auto}
+.ovlb{background:var(--chip);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:6px 0 0;font-size:14px;line-height:1.5}
+.ovlb b{color:var(--accent)}
+.ovlb .joinrow{margin-top:8px}
 /* ===== festive look ===== */
 :root{--gold:#d9a441;--gold-hi:#f6d27a;
   --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='%23b4521f' fill-opacity='.10'%3E%3Ccircle cx='32' cy='32' r='3'/%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='64' cy='0' r='3'/%3E%3Ccircle cx='0' cy='64' r='3'/%3E%3Ccircle cx='64' cy='64' r='3'/%3E%3C/g%3E%3Cpath d='M32 14l18 18-18 18-18-18z' fill='none' stroke='%23b4521f' stroke-opacity='.07' stroke-width='1.5'/%3E%3C/svg%3E")}
@@ -330,6 +344,10 @@ body{background:radial-gradient(900px 520px at 8% -10%,var(--glow1),transparent 
     </section>
     <aside class="rail">
       <div class="card"><h2 data-t="players"></h2><ul class="plist" id="plist"></ul></div>
+      <div class="card" id="lbPanel" hidden><h2>🏆 <span data-t="lbTitle"></span> · <span data-t="thisWeek"></span></h2>
+        <ol class="lb mini" id="lbMini"></ol>
+        <button class="pill" id="lbMore" style="width:100%;margin-top:8px" data-t="lbSeeAll"></button>
+      </div>
       <div class="card"><h2 data-t="moves"></h2><ul class="log" id="log"></ul></div>
       <div class="card">
         <div class="links"><button class="pill" id="howBtn" data-t="howto"></button><a class="pill" href="../">♞ Royal Chess</a></div>
@@ -395,7 +413,18 @@ body{background:radial-gradient(900px 520px at 8% -10%,var(--glow1),transparent 
 <!-- game over -->
 <div class="modal" id="over" hidden><div class="sheet" role="dialog" aria-modal="true">
   <div class="over-hero"><div class="big" id="ovPawn"></div><h2 id="ovTitle"></h2><p class="muted" id="ovSub"></p></div>
+  <div class="ovlb" id="ovLb" hidden></div>
   <div class="row end"><button class="ghost" id="ovClose" data-t="close"></button><button class="ghost" id="ovShare" data-t="share"></button><button class="primary" id="ovAgain" data-t="playAgain"></button></div>
+</div></div>
+
+<!-- leaderboard -->
+<div class="modal" id="lbModal" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <h2>🏆 <span data-t="lbTitle"></span></h2>
+  <div class="seg" id="lbSeg"><button data-b="week" data-t="thisWeek"></button><button data-b="all" data-t="allTime"></button></div>
+  <ol class="lb" id="lbList"></ol>
+  <p class="muted" id="lbYou" style="margin:10px 0 0"></p>
+  <p class="hint" data-t="lbHow"></p>
+  <div class="row end"><button class="primary" id="lbClose" data-t="close"></button></div>
 </div></div>
 
 <!-- how to play -->
@@ -430,7 +459,13 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyAg-Qke7uTLGdGkv8oBwmO5_3Dh_8owlQk",authDoma
 
 /* ======================= TEXT ======================= */
 const TX={
-en:{shellSound:'Shell sound (tap to hear)',coinColour:'Your coin colour',tapDot:'Tap a coin to change its colour.',boardStyle:'Board',
+en:{lbTitle:'Leaderboard',thisWeek:'This week',allTime:'All time',lbSeeAll:'See full leaderboard',
+  lbHow:'Points: beat Easy 1, Medium 2, Hard 4, plus 1 for each extra computer player. Win online: 2 + number of players. Same-phone games don’t score.',
+  lbEmpty:'No winners yet. Win a game to be first!',lbOff:'Leaderboard is offline right now.',lbErr:'Could not load the leaderboard. Check your internet.',
+  lbLoading:'Loading…',lbYouRank:'You are #{r} with {p} points.',lbYouPts:'You have {p} points. Keep winning to reach the top 50!',lbWinFirst:'Win a game to get on the board.',
+  lbSaving:'Saving +{p} points…',lbSaved:'+{p} points on the leaderboard as {n}.',lbSee:'See ranking',lbNotSaved:'Points not saved: wins can be saved once every 30 seconds, or your internet is off.',
+  lbNeedName:'You earned +{p} points! Type your name to put them on the leaderboard:',save:'Save',win1:'win',winN:'wins',pts:'pts',youTag:'you',
+  shellSound:'Shell sound (tap to hear)',coinColour:'Your coin colour',tapDot:'Tap a coin to change its colour.',boardStyle:'Board',
   voice:'Voice',voiceOn:'Talk',voiceOff:'Mute',voiceJoin:'Join voice',voiceLeave:'Leave voice',voiceTip:'Talk with your friends while you play. Your browser will ask to use the microphone.',
   micDenied:'Microphone blocked. Allow it in your browser settings to talk.',voiceFail:'Voice could not connect to {n}. Some networks block calls.',
   inVoice:'in voice',talking:'talking',voiceStarted:'Voice is on. Others hear you when they join voice.',
@@ -464,7 +499,13 @@ en:{shellSound:'Shell sound (tap to hear)',coinColour:'Your coin colour',tapDot:
     'Land on an opponent’s pawn to capture it: it goes back to its home square. Pawns on marked (✕) squares are safe.',
     'You can enter the inner ring only after you have captured at least one pawn. Until then your pawns keep going around the outer ring.',
     'You need the exact number to reach the centre. The first player to bring all 4 pawns to the centre wins.']},
-te:{shellSound:'గవ్వల శబ్దం (విని చూడండి)',coinColour:'మీ కాయల రంగు',tapDot:'రంగు మార్చడానికి కాయను నొక్కండి.',boardStyle:'బోర్డు',
+te:{lbTitle:'లీడర్‌బోర్డ్',thisWeek:'ఈ వారం',allTime:'అన్ని కాలాలు',lbSeeAll:'పూర్తి లీడర్‌బోర్డ్ చూడండి',
+  lbHow:'పాయింట్లు: సులువు గెలిస్తే 1, మధ్యమం 2, కష్టం 4, ప్రతి అదనపు కంప్యూటర్ ఆటగాడికి +1. ఆన్‌లైన్ గెలుపు: 2 + ఆటగాళ్ళ సంఖ్య. ఒకే ఫోన్ ఆటలకు పాయింట్లు రావు.',
+  lbEmpty:'ఇంకా ఎవరూ గెలవలేదు. గెలిచి మొదటి స్థానం పొందండి!',lbOff:'ప్రస్తుతం లీడర్‌బోర్డ్ అందుబాటులో లేదు.',lbErr:'లీడర్‌బోర్డ్ లోడ్ కాలేదు. ఇంటర్నెట్ చూడండి.',
+  lbLoading:'లోడ్ అవుతోంది…',lbYouRank:'మీరు #{r} స్థానంలో ఉన్నారు, {p} పాయింట్లు.',lbYouPts:'మీకు {p} పాయింట్లు ఉన్నాయి. టాప్ 50 కి చేరడానికి గెలుస్తూ ఉండండి!',lbWinFirst:'ఒక ఆట గెలిస్తే బోర్డులో మీ పేరు వస్తుంది.',
+  lbSaving:'+{p} పాయింట్లు సేవ్ అవుతున్నాయి…',lbSaved:'{n} పేరుతో లీడర్‌బోర్డ్‌లో +{p} పాయింట్లు.',lbSee:'ర్యాంక్ చూడండి',lbNotSaved:'పాయింట్లు సేవ్ కాలేదు: 30 సెకన్లకు ఒకసారే గెలుపు సేవ్ అవుతుంది, లేదా ఇంటర్నెట్ లేదు.',
+  lbNeedName:'మీకు +{p} పాయింట్లు వచ్చాయి! లీడర్‌బోర్డ్‌లో పెట్టడానికి మీ పేరు రాయండి:',save:'సేవ్',win1:'గెలుపు',winN:'గెలుపులు',pts:'పా.',youTag:'మీరు',
+  shellSound:'గవ్వల శబ్దం (విని చూడండి)',coinColour:'మీ కాయల రంగు',tapDot:'రంగు మార్చడానికి కాయను నొక్కండి.',boardStyle:'బోర్డు',
   voice:'మాటలు',voiceOn:'మాట్లాడండి',voiceOff:'మ్యూట్',voiceJoin:'వాయిస్‌లో చేరండి',voiceLeave:'వాయిస్ ఆపండి',voiceTip:'ఆడుతూనే స్నేహితులతో మాట్లాడండి. మైక్ వాడటానికి బ్రౌజర్ అనుమతి అడుగుతుంది.',
   micDenied:'మైక్ అనుమతి లేదు. మాట్లాడటానికి బ్రౌజర్ సెట్టింగ్స్‌లో అనుమతించండి.',voiceFail:'{n} తో వాయిస్ కనెక్ట్ కాలేదు. కొన్ని నెట్‌వర్క్‌లు కాల్స్‌ను అడ్డుకుంటాయి.',
   inVoice:'వాయిస్‌లో ఉన్నారు',talking:'మాట్లాడుతున్నారు',voiceStarted:'వాయిస్ ఆన్ అయింది. ఇతరులు వాయిస్‌లో చేరగానే మీ మాట వినిపిస్తుంది.',
@@ -873,6 +914,7 @@ function applyLang(){
   $('#soundBtn').textContent=settings.sound?'🔊':'🔇';
   if(G.st){render();layout();const v=G.st.val;if(v)showVal(v,false);}
   renderSetup();if(G.room)renderLobby();
+  if(LB_OK&&!$('#lbPanel').hidden)refreshMini();
 }
 
 /* ---------- game over ---------- */
@@ -886,6 +928,7 @@ function showOver(){
     $('#ovTitle').textContent=me&&G.mode!=='local'?t('youWin'):t('wins',{n:nameOf(w)});
     $('#ovSub').textContent=win?t('winSub'):t('loseSub');
     $('#ovShare').hidden=!me;
+    lbAfterGame();
     $('#over').hidden=false;
     if(win){sfx.win();confetti();}
     render();
@@ -1166,6 +1209,72 @@ $('#lobStart').onclick=()=>{const r=G.room;if(!r||r.players.length<2)return;ac()
 $('#lobLeave').onclick=()=>{const r=G.room;if(r&&r.meta&&r.meta.host===PID&&r.players.length<2)r.ref.child('meta').remove().catch(()=>{});
   else if(r&&r.myKey&&!r.started)r.ref.child('meta/players/'+r.myKey).remove().catch(()=>{});
   V.want=false;leaveRoom();newLocalGame();openSetup();};
+
+/* ======================= LEADERBOARD ======================= */
+// Same anti-cheat rules as Royal Chess (server checks +1 win, at most 8 points, 30 s apart, name locked), stored under aclb/.
+const LB_OK=ONLINE_OK;
+let lbView='week';
+function weekId(){return 'w'+Math.floor((Date.now()/86400000+3)/7);}   // weeks start Monday 00:00 UTC
+function winPoints(){
+  const st=G.st;
+  if(G.mode==='ai')return Math.min(8,([1,2,4][st.players[1].level]||1)+(st.players.length-2));
+  if(G.mode==='online')return Math.min(8,2+st.players.length);
+  return 0;
+}
+async function recordWin(pts){
+  const name=myName();
+  for(const board of [weekId(),'all']){
+    const ref=db.ref(`aclb/${board}/${PID}`),v=(await ref.once('value')).val();
+    await ref.set({n:v?v.n:name,p:(v?v.p:0)+pts,w:(v?v.w:0)+1,t:firebase.database.ServerValue.TIMESTAMP});
+  }
+}
+async function fetchBoard(which,limit){
+  const s=await db.ref('aclb/'+(which==='week'?weekId():'all')).orderByChild('p').limitToLast(limit).once('value');
+  const rows=[];s.forEach(c=>{const v=c.val()||{};rows.push({uid:c.key,n:v.n,p:v.p||0,w:v.w||0});});
+  return rows.reverse();
+}
+function lbRows(rows){
+  if(!rows.length)return `<li><span class="empty">${esc(t('lbEmpty'))}</span></li>`;
+  return rows.map((r,i)=>`<li class="${r.uid===PID?'me':''}"><span class="pos">${['🥇','🥈','🥉'][i]||i+1}</span><span class="nm">${esc(r.n||'Player')}${r.uid===PID?' ('+esc(t('youTag'))+')':''}</span>`+
+    `<span class="wn">${r.w} ${esc(t(r.w===1?'win1':'winN'))}</span><span class="pt">${r.p} ${esc(t('pts'))}</span></li>`).join('');
+}
+async function refreshMini(){
+  if(!LB_OK)return;
+  try{$('#lbMini').innerHTML=lbRows(await fetchBoard('week',5));}
+  catch(e){$('#lbMini').innerHTML=`<li><span class="empty">${esc(t('lbOff'))}</span></li>`;}
+}
+async function openLeaderboard(){
+  document.querySelectorAll('#lbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===lbView));
+  $('#lbModal').hidden=false;$('#lbList').innerHTML=`<li><span class="empty">${esc(t('lbLoading'))}</span></li>`;$('#lbYou').textContent='';
+  try{
+    const rows=await fetchBoard(lbView,50);$('#lbList').innerHTML=lbRows(rows);
+    const i=rows.findIndex(r=>r.uid===PID);
+    if(i>=0)$('#lbYou').textContent=t('lbYouRank',{r:i+1,p:rows[i].p});
+    else{const v=(await db.ref(`aclb/${lbView==='week'?weekId():'all'}/${PID}`).once('value')).val();$('#lbYou').textContent=v?t('lbYouPts',{p:v.p}):t('lbWinFirst');}
+  }catch(e){$('#lbList').innerHTML=`<li><span class="empty">${esc(t('lbErr'))}</span></li>`;}
+}
+function lbAfterGame(){
+  const box=$('#ovLb');box.hidden=true;
+  const st=G.st,w=st.players[st.winner];
+  if(!LB_OK||G.mode==='local'||w.kind!=='human'||!isMe(w)||st.lbDone)return;
+  st.lbDone=true;
+  const pts=winPoints();if(!pts)return;
+  box.hidden=false;
+  const doSave=()=>{
+    box.innerHTML=esc(t('lbSaving',{p:pts}));
+    recordWin(pts).then(()=>{
+      box.innerHTML=`<b>${esc(t('lbSaved',{p:pts,n:myName()}))}</b> <a href="#" id="ovLbOpen">${esc(t('lbSee'))}</a>`;
+      $('#ovLbOpen').onclick=e=>{e.preventDefault();openLeaderboard();};refreshMini();
+    }).catch(()=>{box.textContent=t('lbNotSaved');});
+  };
+  if(myName())return doSave();
+  box.innerHTML=`${esc(t('lbNeedName',{p:pts}))}<div class="joinrow"><input class="txt" id="ovName" maxlength="16" aria-label="${esc(t('yourName'))}"><button class="primary" id="ovNameSave" style="border-radius:12px;padding:0 16px;font-weight:800">${esc(t('save'))}</button></div>`;
+  $('#ovNameSave').onclick=()=>{const v=$('#ovName').value.trim().slice(0,16);if(!v){$('#ovName').focus();return;}settings.name=v;saveSettings();doSave();};
+}
+$('#lbMore').onclick=openLeaderboard;
+$('#lbClose').onclick=()=>{$('#lbModal').hidden=true;};
+$('#lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbView=b.dataset.b;openLeaderboard();});
+if(LB_OK){$('#lbPanel').hidden=false;refreshMini();setInterval(refreshMini,60000);}
 
 /* ======================= VOICE CHAT (WebRTC, signalling through Firebase) ======================= */
 // Audio goes straight between the players' browsers; Firebase only carries the short connection messages.
