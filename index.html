@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1a1c">
+<meta name="google-adsense-account" content="ca-pub-4340369336301723">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4340369336301723" crossorigin="anonymous"></script>
 <title>Royal Chess</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Free, beautiful chess in your browser. Four bot levels, play a friend on one device, hints and undo. No sign-up.">
@@ -446,7 +448,7 @@ footer a{color:var(--muted)}
 // After you host the game (e.g. https://royalchess.yoursite.com), put that address here so share links point to it.
 const SHARE_URL = 'https://hassanb77.github.io/';
 // Google AdSense publisher ID, e.g. 'ca-pub-1234567890123456' (from AdSense → Account → Account information).
-const ADSENSE_CLIENT = '';
+const ADSENSE_CLIENT = 'ca-pub-4340369336301723';
 // Optional ad unit ID for the side-panel ad (AdSense → Ads → By ad unit → Display ad). Empty = rely on Auto ads.
 const ADSENSE_SIDE_SLOT = '';
 // Firebase web config for online play (these values are public identifiers, not passwords).
@@ -1451,10 +1453,12 @@ $('#pzBanner').onclick=()=>startPuzzle(true);
 function setupAds(){
   if(!ADSENSE_CLIENT||!/^ca-pub-\d{10,20}$/.test(ADSENSE_CLIENT))return;
   if(!/^https:$/.test(location.protocol))return; // only on the real website
-  const s=document.createElement('script');
-  s.async=true;s.crossOrigin='anonymous';
-  s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADSENSE_CLIENT;
-  document.head.appendChild(s);
+  if(!document.querySelector('script[src*="adsbygoogle.js"]')){ // index.html already loads it in <head>
+    const s=document.createElement('script');
+    s.async=true;s.crossOrigin='anonymous';
+    s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADSENSE_CLIENT;
+    document.head.appendChild(s);
+  }
   if(ADSENSE_SIDE_SLOT){
     const box=$('#adSlot');
     box.innerHTML=`<span class="ad-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${ADSENSE_SIDE_SLOT}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
