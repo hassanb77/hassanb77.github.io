@@ -46,6 +46,19 @@
             ".validate": "$i.length === 4 && newData.isString() && newData.val().length === 3"
           }
         },
+        "voice": {
+          "$p": {
+            ".write": "$p === 'p0' || $p === 'p1' || $p === 'p2' || $p === 'p3'",
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          }
+        },
+        "sig": {
+          ".indexOn": ["to"],
+          "$id": {
+            ".write": "$code.length === 5",
+            ".validate": "newData.hasChildren(['f', 'fs', 'to', 'ts', 'k', 'd']) && newData.child('d').isString() && newData.child('d').val().length <= 12000"
+          }
+        },
         "presence": {
           "$p": {
             ".write": "$p === 'p0' || $p === 'p1' || $p === 'p2' || $p === 'p3'",
