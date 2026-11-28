@@ -1169,7 +1169,12 @@ $('#lobLeave').onclick=()=>{const r=G.room;if(r&&r.meta&&r.meta.host===PID&&r.pl
 
 /* ======================= VOICE CHAT (WebRTC, signalling through Firebase) ======================= */
 // Audio goes straight between the players' browsers; Firebase only carries the short connection messages.
-const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']}];
+// TURN relay (Metered Open Relay, free plan). Used only when two phones can't connect directly (strict mobile networks).
+// Fill in the username and credential from metered.ca → TURN Server → Credentials. Empty = STUN only.
+const TURN_USER='34ab115904440125d0d61d89', TURN_PASS='LZUZixGF7Hh6tzuh';
+const ICE=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]
+  .concat(TURN_USER?[{urls:['turn:standard.relay.metered.ca:80','turn:standard.relay.metered.ca:80?transport=tcp',
+    'turn:standard.relay.metered.ca:443','turns:standard.relay.metered.ca:443?transport=tcp'],username:TURN_USER,credential:TURN_PASS}]:[]);
 const V={on:false,want:false,muted:false,stream:null,sess:null,room:null,peers:{},map:{},levels:{},meters:{},timer:0};
 const VOICE_OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.RTCPeerConnection);
 function peerName(k){const r=G.room;const p=r&&r.players.find(x=>x.key===k);return p?p.name:t('friend');}
