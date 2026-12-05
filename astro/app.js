@@ -105,7 +105,7 @@ const store = {
 };
 const S = {
   mode: store.get('mode', 'vedic'), view: 'today', profile: store.get('profile', null),
-  viewSign: null, dayOff: 0, skyOff: 0, matchA: null, matchB: null, chartStyle: null, playing: false,
+  viewSign: null, dayOff: 0, period: 'day', monOff: 0, yearOff: 0, skyOff: 0, matchA: null, matchB: null, chartStyle: null, playing: false,
 };
 const isVedic = () => S.mode === 'vedic';
 
@@ -220,7 +220,8 @@ function renderToday() {
     </div>
   </div>
   <div class="scroller" id="signScroll">${SIGNS.map((s, i) => `<button class="signchip ${i === si ? 'on' : ''} ${i === me ? 'me' : ''}" data-s="${i}">${G(s.g)}<span>${sName(s)}</span></button>`).join('')}</div>
-  <div class="tabs">${['yest', 'today', 'tom'].map((k, i) => `<button data-d="${i - 1}" class="${S.dayOff === i - 1 ? 'on' : ''}">${t(k)}</button>`).join('')}</div>
+  <div class="tabs">${['yest', 'today', 'tom'].map((k, i) => `<button data-d="${i - 1}" class="${S.period === 'day' && S.dayOff === i - 1 ? 'on' : ''}">${t(k)}</button>`).join('')}<button data-p="month" class="${S.period === 'month' ? 'on' : ''}">${t('monthT')}</button><button data-p="year" class="${S.period === 'year' ? 'on' : ''}">${t('yearT')}</button></div>
+  ${S.period !== 'day' ? periodHTML(si) : `${Math.abs(S.dayOff) > 1 ? `<div class="muted small" style="text-align:center">${date.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div>` : ''}
   <div class="card">
     <div class="row between"><h2>${t('daily')}</h2><span class="stars5">${'★'.repeat(R.stars)}<span style="opacity:.25">${'★'.repeat(5 - R.stars)}</span></span></div>
     <p class="${isTe() ? 'teText' : ''}">${R.overview}</p>
@@ -238,7 +239,7 @@ function renderToday() {
       <div><b style="font-size:14px;line-height:28px">${R.time}</b><span>${t('time')}</span></div>
       <div><b>${G(PLANETS[sign.ruler].g)}</b><span>${t('ruler')}</span></div>
     </div>
-  </div>
+  </div>`}
   <div class="card"><h2>${isTe() ? 'పంచాంగం <span class="muted" style="font-size:14px">Panchangam</span>' : 'Panchangam <span class="te muted" style="font-size:14px">పంచాంగం</span>'}</h2>
     <div class="panch">${moonSVG(P.t.elong, 88)}
       <dl class="kv">
@@ -251,28 +252,19 @@ function renderToday() {
     <p class="small muted" style="margin-top:10px">${t('panchNote')}</p>
   </div>
   <div class="card"><h3>${t('affirm')}</h3><div class="affirm">“${R.affirm}”</div></div>
-  <div class="card orbWrap"><h2 style="margin:0">${t('ask')}</h2>
-    <p class="muted small" style="margin:0;text-align:center">${t('askHint')}</p>
-    <input id="orbQ" placeholder="${t('askPh')}" maxlength="80">
-    <button class="orb" id="orb"><span>${t('touch')}</span></button>
-  </div>
+  ${askCardHTML()}
   <p class="small muted" style="text-align:center;margin:18px 10px">${t('disclaimer')}<br><a href="privacy.html" style="color:var(--muted)">Privacy</a></p>`;
   requestAnimationFrame(() => v.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w + '%'));
   const on = v.querySelector('.signchip.on'); on && on.scrollIntoView({ inline: 'center', block: 'nearest' });
   v.querySelectorAll('.signchip').forEach(b => b.onclick = () => { buzz(); S.viewSign = +b.dataset.s; renderToday(); });
-  v.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { buzz(); S.dayOff = +b.dataset.d; renderToday(); });
+  v.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { buzz(); if (b.dataset.p) S.period = b.dataset.p; else { S.period = 'day'; S.dayOff = +b.dataset.d; } renderToday(); });
+  bindPeriod(v); bindAskCard(v);
   v.querySelectorAll('.meter').forEach(m => m.onclick = () => { buzz(); m.classList.toggle('open'); });
-  $('#shareBtn').onclick = () => {
+  if ($('#shareBtn')) $('#shareBtn').onclick = () => {
     const cn = k => isTe() ? TE.cats[k].name : CATS[k].name;
     const txt = `${G2(sign.g)} ${sName(sign)} (${sAlt(sign)}) — ${date.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}\n${R.overview}\n♥ ${cn('love')} ${R.scores.love}% · ★ ${cn('career')} ${R.scores.career}% · ◈ ${cn('money')} ${R.scores.money}% · ✚ ${cn('health')} ${R.scores.health}%\n— Nakshatra: https://hassanb77.github.io/astro/`;
     if (navigator.share) navigator.share({ title: t('daily'), text: txt }).catch(() => { });
     else navigator.clipboard.writeText(txt).then(() => toast(t('copied')));
-  };
-  $('#orb').onclick = () => {
-    const o = $('#orb'), sp = o.querySelector('span'); buzz([20, 40, 20]);
-    o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); sp.style.opacity = 0;
-    const q = ($('#orbQ').value || '') + Date.now();
-    setTimeout(() => { sp.textContent = pick(seeded(q), L.orb); sp.style.opacity = 1; sparkle(o); }, 900);
   };
 }
 const G2 = s => s + VS;
@@ -474,8 +466,8 @@ function southIndian(pos, asc) {
 }
 function renderChart() {
   const v = $('#v-chart');
-  if (!S.profile) { v.innerHTML = welcomeCard(); return; }
-  const n = natal(), p = S.profile, ved = isVedic();
+  if (!S.profile && !S.guest) { v.innerHTML = welcomeCard(); return; }
+  const p = S.guest || S.profile, n = natal(p), ved = isVedic();
   const lag = signOf(n.asc), rasi = signOf(n.moon.lon), sunS = signOf(n.sun.lon), nk = nakshatra(ved ? n.moon.lon : norm(n.moon.lon - ayanamsa(n.jd)));
   const style = S.chartStyle || (ved ? 'south' : 'wheel');
   const pos = n.pos;
@@ -485,9 +477,10 @@ function renderChart() {
     : [[t('sun'), sunS, t('core')], [t('moon'), rasi, t('emo')], [t('rising'), lag, t('outer')]];
   const mi = ved ? rasi : sunS, main = SIGNS[mi];
   v.innerHTML = `
+  <div class="guestBar">${S.guest ? `<span>🔭 ${isTe() ? 'అతిథి జాతకం' : 'Viewing guest chart'}</span><button class="chip" id="gBack">↩ ${isTe() ? 'నా జాతకం' : 'My chart'}</button>` : ''}<button class="chip gold" id="gNew">🔭 ${isTe() ? 'ఇతరుల జాతకం చూడండి' : "Check anyone's Jatakam"}</button></div>
   <div class="card"><div class="row between">
     <div><h2 style="margin:0">${esc(p.name)}</h2><div class="muted small">${bd.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })} · ${p.timeKnown ? p.time : t('timeUnknown')} · ${esc(n.city[0])}</div></div>
-    <button class="btn ghost" onclick="openProfile()" style="padding:8px 12px">${t('edit')}</button></div>
+    <button class="btn ghost" id="chEdit" style="padding:8px 12px">${t('edit')}</button></div>
     ${!p.timeKnown ? `<p class="small" style="color:#fcd34d">${t('noTimeWarn')}</p>` : ''}
   </div>
   <div class="card"><h3>${t(ved ? 'vedEss' : 'big3')}</h3>
@@ -511,14 +504,18 @@ function renderChart() {
     }).join('')}</table>
     ${ved ? `<p class="small muted" style="margin-top:10px">${t('nak')}: ${pos.filter(x => ['Moon', 'Sun', 'Mars'].includes(x.key)).map(x => `${pName(x.key)} – ${nakName(nakshatra(x.lon).idx)} ${nakshatra(x.lon).pada}`).join(' · ')}</p>` : ''}
   </div>
+  ${dashaCard(p)}
   <div class="card" style="--hero:${main.col}"><h2>${G(main.g)} ${sName(main)}${isTe() ? ' రాశి' : ved ? ' Rashi' : ''}${t('personality')}</h2>
     <p>${sAbout(mi)}</p><div class="traits">${sTraits(mi).map(x => `<span class="chip">${x}</span>`).join('')}</div>
     <div class="kv" style="margin-top:12px"><dt>${t('element')}</dt><dd>${elName(main.el)}</dd><dt>${t('quality')}</dt><dd>${qName(main.q)}</dd><dt>${t('ruler')}</dt><dd>${pName(main.ruler)}</dd><dt>${t('wDates')}</dt><dd>${main.dates}</dd></div>
   </div>
-  <div class="card"><h3>${t('settings')}</h3>
-    <div class="row between"><span>${t('reset')}</span><button class="btn ghost" id="resetBtn" style="padding:8px 12px">${t('resetBtn')}</button></div></div>`;
+  ${S.guest ? '' : `<div class="card"><h3>${t('settings')}</h3>
+    <div class="row between"><span>${t('reset')}</span><button class="btn ghost" id="resetBtn" style="padding:8px 12px">${t('resetBtn')}</button></div></div>`}`;
+  $('#gNew').onclick = () => { buzz(); openGuest(); };
+  if ($('#gBack')) $('#gBack').onclick = () => { buzz(); S.guest = null; renderChart(); };
+  $('#chEdit').onclick = () => S.guest ? openGuest() : openProfile();
   setupSeg($('#chartSeg'), style, val => { S.chartStyle = val; renderChart(); }, 'c');
-  $('#resetBtn').onclick = () => { if (confirm(t('resetQ'))) { localStorage.clear(); location.reload(); } };
+  if ($('#resetBtn')) $('#resetBtn').onclick = () => { if (confirm(t('resetQ'))) { localStorage.clear(); location.reload(); } };
 }
 
 /* ================= PROFILE SHEET ================= */
@@ -598,7 +595,7 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
 let tx0 = null;
 $('#v-today').addEventListener('touchstart', e => { tx0 = e.touches[0].clientX; }, { passive: true });
 $('#v-today').addEventListener('touchend', e => {
-  if (tx0 == null || !S.profile) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null;
+  if (tx0 == null || !S.profile || S.period !== 'day') return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null;
   if (e.target.closest('.scroller')) return;
   if (Math.abs(dx) > 70) { const n = S.dayOff + (dx < 0 ? 1 : -1); if (n >= -1 && n <= 1) { S.dayOff = n; buzz(); renderToday(); } }
 });
@@ -625,8 +622,4 @@ $('#v-today').addEventListener('touchend', e => {
   requestAnimationFrame(frame);
 })();
 
-/* ================= BOOT ================= */
-applyStatic();
-go((location.hash.slice(1) && $('#v-' + location.hash.slice(1))) ? location.hash.slice(1) : 'today');
-if (!S.profile) setTimeout(openProfile, 600);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+/* BOOT lives at the end of oracle.js (loaded after this file) */

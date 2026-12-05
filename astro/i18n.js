@@ -12,6 +12,7 @@ const UI = {
   moonSignLbl: ['Moon sign · Rashi', 'జన్మ రాశి (చంద్ర రాశి)'], sunSignLbl: ['Sun sign', 'సూర్య రాశి'],
   your: ['Your ', 'మీ '], viewing: ['Viewing', 'చూస్తున్నది'],
   yest: ['Yesterday', 'నిన్న'], today: ['Today', 'ఈరోజు'], tom: ['Tomorrow', 'రేపు'],
+  monthT: ['Month', 'నెల'], yearT: ['Year', 'సంవత్సరం'],
   daily: ['Daily Horoscope', 'దిన ఫలం'], share: ['↗ Share', '↗ షేర్'],
   areas: ['Areas of life · tap to expand', 'జీవన రంగాలు · వివరాలకు తాకండి'],
   lucky: ['Lucky today', 'ఈరోజు అదృష్టం'], number: ['Number', 'సంఖ్య'], time: ['Time', 'సమయం'], ruler: ['Ruler', 'అధిపతి'],
