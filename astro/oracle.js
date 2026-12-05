@@ -601,6 +601,7 @@ function ask(q) {
   CHAT.busy = true; buzz([10, 30, 10]);
   pushMsg('me', esc(q));
   const typing = pushMsg('ai typing', `<span class="dots"><i></i><i></i><i></i></span> <span class="muted small">${L2('Reading your chart…', 'మీ జాతకం చూస్తున్నాను…')}</span>`, false);
+  if (AI.on()) setTimeout(() => { const s = typing.querySelector('.muted'); if (s && typing.classList.contains('typing')) s.textContent = L2('Writing a detailed answer…', 'వివరమైన జవాబు రాస్తున్నాను…'); }, 3500);
   setTimeout(async () => {
     let A; try { A = answer(q); } catch (e) { console.error(e); A = { sections: [{ h: '', p: L2('Sorry, I could not read that. Please try asking in a different way.', 'క్షమించండి, అర్థం కాలేదు. దయచేసి మరోలా అడగండి.') }] }; }
     if (AI.on() && vedicChart() && A && A.sections) {
@@ -639,7 +640,7 @@ window.addEventListener('popstate', () => { if (CHAT.open) closeChat(); });
 /* ================= REAL AI: Gemini through a Cloudflare Worker =================
    The chart maths stays on the phone; only the question, the computed chart facts and the
    rule-engine analysis are sent (no name). Falls back to the offline engine on any error. */
-const AI_URL = (location.hostname === 'localhost' && localStorage.getItem('nk_aiDev')) || '';
+const AI_URL = (location.hostname === 'localhost' && localStorage.getItem('nk_aiDev')) || 'https://nakshatra-ai.royalchess-help.workers.dev/';
 const AI = { on: () => !!AI_URL && store.get('aiOn', null) === true, asked: () => store.get('aiOn', null) !== null, conv: [] };
 function aiToggle() { return AI_URL ? `<button class="chatX aiTgl ${AI.on() ? 'on' : ''}" id="aiTgl" title="AI">✨</button>` : ''; }
 function aiConsent(q) {
@@ -689,7 +690,7 @@ function mdSections(t) {
   return out.map(c => ({ h: c.h, p: c.p.join('<br>').replace(/(<br>){2,}/g, '<br><br>').replace(/^(<br>)+|(<br>)+$/g, '') })).filter(c => c.h || c.p);
 }
 async function aiAnswer(q, A) {
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 50000);
   try {
     const engine = A.sections.map(x => (x.h ? plain(x.h) + ': ' : '') + plain(x.p)).join('\n');
     const r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
