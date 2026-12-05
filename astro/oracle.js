@@ -553,7 +553,7 @@ function chatHeader() {
   const vc = vedicChart();
   return `<div class="chatTop"><button class="chatX" id="chatX" aria-label="close">‹</button>
     <div class="chatAv">🔮</div><div style="flex:1;min-width:0"><b>${L2('Jyotishi AI', 'జ్యోతిష్య AI')}</b><span>${vc ? `${esc(S.profile.name)} · ${sName(SIGNS[vc.moonSign])} · ${nakName(vc.nak.idx)}` : ''}</span></div>
-    <button class="chatX" id="chatClr" title="clear" style="font-size:15px">⟲</button></div>`;
+    ${aiToggle()}<button class="chatX" id="chatClr" title="clear" style="font-size:15px">⟲</button></div>`;
 }
 function bubbleAI(sections) {
   return sections.map(s => `<div class="sec">${s.h ? `<h4>${s.h}</h4>` : ''}${s.meter != null ? `<div class="cmeter"><i style="width:${s.meter}%;background:${scoreCol(s.meter)}"></i></div>` : ''}<p>${s.p}</p></div>`).join('');
@@ -567,7 +567,8 @@ function openChat(q) {
     ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="mic" id="chatMic" aria-label="voice">🎤</button>' : ''}<button class="send" aria-label="send">➤</button></form>`;
   const body = $('#chatBody'); body.scrollTop = body.scrollHeight;
   $('#chatX').onclick = closeChat;
-  $('#chatClr').onclick = () => { CHAT.hist = []; store.set('chat', []); lastTopic = null; openChat(); };
+  $('#chatClr').onclick = () => { CHAT.hist = []; store.set('chat', []); lastTopic = null; AI.conv = []; openChat(); };
+  if ($('#aiTgl')) $('#aiTgl').onclick = () => { buzz(); store.set('aiOn', !AI.on()); $('#aiTgl').outerHTML = aiToggle(); openChat(); toast(AI.on() ? L2('✨ AI answers ON', '✨ AI జవాబులు ఆన్') : L2('AI answers OFF – offline chart reading', 'AI జవాబులు ఆఫ్ – ఆఫ్‌లైన్ జాతక విశ్లేషణ')); };
   bindChips();
   const ta = $('#chatQ');
   ta.oninput = () => { ta.style.height = 'auto'; ta.style.height = Math.min(110, ta.scrollHeight) + 'px'; };
@@ -595,11 +596,18 @@ function pushMsg(r, html, save = true) {
   body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); return el;
 }
 function ask(q) {
-  if (CHAT.busy) return; CHAT.busy = true; buzz([10, 30, 10]);
+  if (CHAT.busy) return;
+  if (AI_URL && !AI.asked() && vedicChart()) return aiConsent(q);
+  CHAT.busy = true; buzz([10, 30, 10]);
   pushMsg('me', esc(q));
   const typing = pushMsg('ai typing', `<span class="dots"><i></i><i></i><i></i></span> <span class="muted small">${L2('Reading your chart…', 'మీ జాతకం చూస్తున్నాను…')}</span>`, false);
-  setTimeout(() => {
+  setTimeout(async () => {
     let A; try { A = answer(q); } catch (e) { console.error(e); A = { sections: [{ h: '', p: L2('Sorry, I could not read that. Please try asking in a different way.', 'క్షమించండి, అర్థం కాలేదు. దయచేసి మరోలా అడగండి.') }] }; }
+    if (AI.on() && vedicChart() && A && A.sections) {
+      const r = await aiAnswer(q, A);
+      if (r.sections) A = { sections: r.sections, chips: A.chips, ai: true };
+      else A.sections.unshift({ h: '', p: `<span class="muted small">⚠ ${r.rate ? L2('AI limit reached for now – showing the standard chart reading.', 'ప్రస్తుతానికి AI పరిమితి దాటింది – సాధారణ జాతక విశ్లేషణ చూపిస్తున్నాను.') : L2('AI is not reachable right now – showing the standard chart reading.', 'AI ప్రస్తుతం అందుబాటులో లేదు – సాధారణ జాతక విశ్లేషణ చూపిస్తున్నాను.')}</span>` });
+    }
     typing.className = 'msg ai'; typing.innerHTML = '';
     const body = $('#chatBody'); let i = 0;
     const step = () => {
@@ -607,13 +615,13 @@ function ask(q) {
         const d = document.createElement('div'); d.innerHTML = bubbleAI([A.sections[i++]]); const sec = d.firstChild; sec.classList.add('fadeIn'); typing.appendChild(sec);
         body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); setTimeout(step, 420);
       } else {
-        typing.insertAdjacentHTML('beforeend', `<div class="aiFoot">${L2('For guidance only — your choices shape your destiny.', 'మార్గదర్శనం కోసం మాత్రమే — మీ నిర్ణయాలే మీ భవిష్యత్తు.')}</div>`);
+        typing.insertAdjacentHTML('beforeend', `<div class="aiFoot">${A.ai ? '<span class="aiTag">✨ AI</span> ' : ''}${L2('For guidance only — your choices shape your destiny.', 'మార్గదర్శనం కోసం మాత్రమే — మీ నిర్ణయాలే మీ భవిష్యత్తు.')}</div>`);
         CHAT.hist.push({ r: 'ai', html: typing.innerHTML }); CHAT.hist = CHAT.hist.slice(-30); store.set('chat', CHAT.hist);
         if (A.chips) bindChips(A.chips); CHAT.busy = false; sparkle(typing, ['✦', '✧']);
       }
     };
     step();
-  }, 1100 + Math.random() * 600);
+  }, AI.on() ? 200 : 1100 + Math.random() * 600);
 }
 function askCardHTML() {
   return `<div class="card askCard"><div class="row" style="gap:12px;align-items:center"><div class="chatAv big">🔮</div>
@@ -627,6 +635,71 @@ function bindAskCard(v) {
   v.querySelectorAll('.askChips button').forEach(b => b.onclick = () => { buzz(); openChat(b.textContent); });
 }
 window.addEventListener('popstate', () => { if (CHAT.open) closeChat(); });
+
+/* ================= REAL AI: Gemini through a Cloudflare Worker =================
+   The chart maths stays on the phone; only the question, the computed chart facts and the
+   rule-engine analysis are sent (no name). Falls back to the offline engine on any error. */
+const AI_URL = (location.hostname === 'localhost' && localStorage.getItem('nk_aiDev')) || '';
+const AI = { on: () => !!AI_URL && store.get('aiOn', null) === true, asked: () => store.get('aiOn', null) !== null, conv: [] };
+function aiToggle() { return AI_URL ? `<button class="chatX aiTgl ${AI.on() ? 'on' : ''}" id="aiTgl" title="AI">✨</button>` : ''; }
+function aiConsent(q) {
+  const el = pushMsg('ai', bubbleAI([{ h: '✨ ' + L2('Turn on real AI answers?', 'నిజమైన AI జవాబులు ఆన్ చేయాలా?'), p: L2(
+    'Jyotishi AI can write richer, conversational answers using Google Gemini. To do this, your question and your computed chart details (signs, houses, Dasha, transits – <b>not your name</b>) are sent securely to Google for processing. Without it, answers are made fully offline on your phone. You can change this anytime with the ✨ button.',
+    'Google Gemini సహాయంతో జ్యోతిష్య AI మరింత వివరంగా, మాట్లాడినట్టుగా జవాబులు ఇవ్వగలదు. దీని కోసం మీ ప్రశ్న, మీ జాతక వివరాలు (రాశులు, భావాలు, దశ, గోచారం – <b>మీ పేరు కాదు</b>) సురక్షితంగా Google కు పంపబడతాయి. వద్దనుకుంటే జవాబులు పూర్తిగా మీ ఫోన్‌లోనే తయారవుతాయి. ✨ బటన్‌తో ఎప్పుడైనా మార్చుకోవచ్చు.') }])
+    + `<div class="aiAsk"><button class="btn" data-ai="1">✨ ${L2('Yes, use AI', 'సరే, AI వాడండి')}</button><button class="chip" data-ai="0">${L2('No, keep offline', 'వద్దు, ఆఫ్‌లైన్ చాలు')}</button></div>`, false);
+  el.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => {
+    buzz(); store.set('aiOn', b.dataset.ai === '1'); el.remove();
+    const t = $('#aiTgl'); if (t) t.outerHTML = aiToggle();
+    if ($('#aiTgl')) $('#aiTgl').onclick = () => { buzz(); store.set('aiOn', !AI.on()); openChat(); };
+    ask(q);
+  });
+}
+const plain = h => String(h).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+function chartFacts() {
+  const vc = vedicChart(), now = new Date(), jd = jdFromDate(now), D = dashaAt(jd, vc.dasha), th = transitHouses(now, vc.moonSign);
+  const sn = i => `${SIGNS[i].v} (${SIGNS[i].n})`, dt = j => jdToDate(j).toISOString().slice(0, 10);
+  const age = Math.floor((now - new Date(S.profile.date)) / (365.25 * DAY));
+  const L = [];
+  L.push(`Age: ${age}. Birth place: ${S.profile.city || '-'}. Birth time ${vc.timeKnown ? 'known' : 'UNKNOWN (Lagna = Moon sign, houses approximate)'}.`);
+  L.push(`Lagna (Ascendant): ${sn(vc.lagna)}. Moon sign (Rasi): ${sn(vc.moonSign)}. Birth star: ${NAK[vc.nak.idx][0]} pada ${vc.nak.pada}, star lord ${NAK[vc.nak.idx][2]}.`);
+  L.push('Planets (sign, house from Lagna, dignity):');
+  ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'].forEach(k => {
+    const si = signOf(vc.P[k].lon), dg = dignity(k, si);
+    L.push(`- ${k}: ${sn(si)}, house ${vc.house(k)}${dg ? ', ' + dg : ''}${vc.P[k].retro && k !== 'Rahu' && k !== 'Ketu' ? ', retrograde' : ''}`);
+  });
+  L.push('House lords: ' + Array.from({ length: 12 }, (_, i) => { const l = vc.lordOf(i + 1); return `H${i + 1} ${SIGNS[(vc.lagna + i) % 12].v} lord ${l} in H${vc.house(l)}`; }).join('; ') + '.');
+  L.push(`Vimshottari: Mahadasha ${D.M.lord} (${dt(D.M.s)} to ${dt(D.M.e)}), Antardasha ${D.A.lord} (${dt(D.A.s)} to ${dt(D.A.e)}), next Antardasha ${D.next.lord} from ${dt(D.next.s)}.`);
+  L.push('Upcoming Mahadashas: ' + vc.dasha.filter(m => m.e > jd).slice(0, 4).map(m => `${m.lord} ${jdToDate(m.s).getFullYear()}-${jdToDate(m.e).getFullYear()}`).join(', ') + '.');
+  L.push(`Transits today counted from Moon sign: Jupiter H${th.Jupiter}, Saturn H${th.Saturn}, Rahu H${th.Rahu}, Ketu H${th.Ketu}, Mars H${th.Mars}, Venus H${th.Venus}.` + ([12, 1, 2].includes(th.Saturn) ? ' Sade Sati is running.' : th.Saturn === 8 ? ' Ashtama Shani is running.' : ''));
+  const r = (typeof PALM !== 'undefined') && (PALM.right || PALM.left);
+  if (r && r.lines) L.push('Palm line strengths: ' + Object.keys(r.lines).map(k => `${k} ${Math.round(r.lines[k].score)}%`).join(', ') + '.');
+  return L.join('\n');
+}
+function mdSections(t) {
+  const out = []; let cur = { h: '', p: [] };
+  const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+  t.replace(/\r/g, '').split('\n').forEach(line => {
+    const l = line.trim();
+    const hm = l.match(/^#{1,4}\s*(.+)$/) || l.match(/^\*\*([^*]{2,80})\*\*:?$/);
+    if (hm) { if (cur.h || cur.p.length) out.push(cur); cur = { h: inl(hm[1].replace(/\*\*/g, '')), p: [] }; return; }
+    if (!l) { if (cur.p.length && cur.p[cur.p.length - 1] !== '') cur.p.push(''); return; }
+    cur.p.push(/^[-*•]\s+/.test(l) ? '• ' + inl(l.replace(/^[-*•]\s+/, '')) : inl(l));
+  });
+  if (cur.h || cur.p.length) out.push(cur);
+  return out.map(c => ({ h: c.h, p: c.p.join('<br>').replace(/(<br>){2,}/g, '<br><br>').replace(/^(<br>)+|(<br>)+$/g, '') })).filter(c => c.h || c.p);
+}
+async function aiAnswer(q, A) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const engine = A.sections.map(x => (x.h ? plain(x.h) + ': ' : '') + plain(x.p)).join('\n');
+    const r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: LANG, q, today: new Date().toDateString(), facts: chartFacts(), engine, hist: AI.conv.slice(-6) }) });
+    if (r.status === 429) return { rate: true };
+    const d = await r.json(); if (!r.ok || !d.text) return {};
+    AI.conv.push({ r: 'me', t: q }, { r: 'ai', t: d.text }); AI.conv = AI.conv.slice(-6);
+    const secs = mdSections(d.text); return secs.length ? { sections: secs } : {};
+  } catch (e) { return {}; } finally { clearTimeout(to); }
+}
 
 /* ================= BOOT ================= */
 applyStatic();
