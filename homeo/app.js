@@ -104,8 +104,21 @@ const U = {
   noRemedy: ['I could not find a clear remedy for this combination. Please consult a registered homeopath.', 'ఈ లక్షణాలకు స్పష్టమైన మందు దొరకలేదు. రిజిస్టర్డ్ హోమియో డాక్టర్‌ను సంప్రదించండి.', 'इन लक्षणों के लिए स्पष्ट दवा नहीं मिली। पंजीकृत होम्योपैथ से सलाह लें।'],
   privacy: ['Privacy', 'గోప్యత', 'गोपनीयता'],
   micNA: ['Voice input is not supported on this device.', 'ఈ పరికరంలో వాయిస్ ఇన్‌పుట్ లేదు.', 'इस डिवाइस पर वॉइस इनपुट उपलब्ध नहीं।'],
-  caseH: ['Case summary', 'కేసు సారాంశం', 'केस सारांश']
+  caseH: ['Case summary', 'కేసు సారాంశం', 'केस सारांश'],
+  morning: ['Good morning 🌤️', 'శుభోదయం 🌤️', 'सुप्रभात 🌤️'], afternoon: ['Good afternoon ☀️', 'శుభ మధ్యాహ్నం ☀️', 'नमस्कार ☀️'],
+  evening: ['Good evening 🌙', 'శుభ సాయంత్రం 🌙', 'शुभ संध्या 🌙'],
+  hTitle: ['How are you feeling today?', 'ఈ రోజు మీ ఆరోగ్యం ఎలా ఉంది?', 'आज आप कैसा महसूस कर रहे हैं?'],
+  hSub: ['Dr. Mitra takes your case like a homeopath and suggests the right remedy.', 'డాక్టర్ మిత్ర హోమియో డాక్టర్‌లా మీ కేసు తీసుకుని సరైన మందు సూచిస్తారు.', 'डॉ. मित्र होम्योपैथ की तरह आपका केस लेकर सही दवा सुझाते हैं।'],
+  hStart: ['Start consultation', 'సంప్రదింపు మొదలుపెట్టండి', 'परामर्श शुरू करें'],
+  hRepT: ['Read my report', 'నా రిపోర్ట్ చదవండి', 'मेरी रिपोर्ट पढ़ें'], hRepS: ['Upload a lab report PDF or photo', 'ల్యాబ్ రిపోర్ట్ PDF / ఫోటో పంపండి', 'लैब रिपोर्ट PDF या फोटो भेजें'],
+  hHisS: ['Your saved advice', 'మీరు సేవ్ చేసిన సలహాలు', 'आपकी सहेजी सलाह'],
+  hCommon: ['Common problems', 'సాధారణ సమస్యలు', 'आम समस्याएँ'],
+  tr1: ['classical remedies', 'క్లాసికల్ మందులు', 'क्लासिकल दवाएं'], tr2: ['languages', 'భాషలు', 'भाषाएँ'], tr3: ['works offline too', 'ఆఫ్‌లైన్‌లోనూ పనిచేస్తుంది', 'ऑफ़लाइन भी चलता है'],
+  hDisc: ['⚠️ Not a substitute for a doctor. In an emergency call 108.', '⚠️ డాక్టర్‌కు ప్రత్యామ్నాయం కాదు. అత్యవసరంలో 108కి కాల్ చేయండి.', '⚠️ डॉक्टर का विकल्प नहीं। आपातकाल में 108 पर कॉल करें।'],
+  online: ['Online · Dr. Mitra AI ✨', 'ఆన్‌లైన్ · డాక్టర్ మిత్ర AI ✨', 'ऑनलाइन · डॉ. मित्र AI ✨'],
+  offlineDr: ['Available · offline doctor', 'అందుబాటులో · ఆఫ్‌లైన్ డాక్టర్', 'उपलब्ध · ऑफ़लाइन डॉक्टर']
 };
+const HOME_TILES = ['fever', 'cold', 'cough', 'headache', 'acidity', 'diarrhea', 'jointpain', 'skin', 'anxiety', 'insomnia', 'menstrual', 'injury'];
 
 /* ───────────── state ───────────── */
 let st;
@@ -204,27 +217,46 @@ function msgHTML(m) {
   const text = m.ml ? tr(m.ml) : m.txt;
   return m.f === 'me' ? esc(text).replace(/\n/g, '<br>') : md(text);
 }
+function makeEl(m) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + (m.f === 'me' ? 'me' : 'bot') + (m.ai ? ' ai' : '');
+  d.innerHTML = msgHTML(m);
+  if (m.f === 'me') return d;
+  const w = document.createElement('div'); w.className = 'line' + (m.res || m.em || (m.txt && m.txt.length > 300) ? ' wide' : '');
+  w.innerHTML = '<img class="av" src="icons/icon-192.png" alt="">'; w.appendChild(d); return w;
+}
+const inHome = () => !$('#home').hidden;
+function showHome(on) {
+  $('#home').hidden = !on; $('#chat').hidden = on; $('#composer').hidden = on;
+  $('#homeBtn').hidden = on;
+  if (on) $('#home').scrollTop = 0;
+}
+function renderHome() {
+  const h = new Date().getHours();
+  $('#hHello').textContent = tr(h < 12 ? U.morning : h < 17 ? U.afternoon : U.evening);
+  for (const k of ['hTitle', 'hSub', 'hRepT', 'hRepS', 'hHisS', 'hCommon', 'tr1', 'tr2', 'tr3', 'hDisc']) $('#' + k).textContent = tr(U[k]);
+  $('#hStartT').textContent = tr(U.hStart); $('#hHisT').textContent = tr(U.history); $('#hPriv').textContent = tr(U.privacy);
+  $('#tiles').innerHTML = HOME_TILES.map(c => `<button class="tile" data-c="${c}"><span>${COMPLAINT_ICON[c]}</span>${esc(tr(tagML(c)).split(' / ')[0])}</button>`).join('');
+  $('#tiles').querySelectorAll('.tile').forEach(b => b.onclick = () => start(null, { complaint: b.dataset.c }));
+}
 function render() {
   document.documentElement.lang = lang;
-  $('#title').textContent = tr(U.title); $('#sub').textContent = tr(U.sub) + (st.mode === 'ai' ? ' ✨' : '');
+  $('#title').textContent = inHome() ? tr(U.title) : (lang === 'te' ? 'డాక్టర్ మిత్ర' : lang === 'hi' ? 'डॉ. मित्र' : 'Dr. Mitra');
+  $('#sub').textContent = inHome() ? tr(U.sub) : tr(st.mode === 'ai' ? U.online : U.offlineDr);
   $('#inp').placeholder = tr(U.placeholder);
   document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   $('#aiBtn').classList.toggle('on', st.mode === 'ai');
   $('#aiBtn').hidden = !aiURL();
+  renderHome();
   const box = $('#chat'); box.innerHTML = '';
-  for (const m of st.msgs) {
-    const d = document.createElement('div');
-    d.className = 'msg ' + (m.f === 'me' ? 'me' : 'bot') + (m.res ? ' wide' : '') + (m.ai ? ' ai' : '');
-    d.innerHTML = msgHTML(m); box.appendChild(d);
-  }
+  for (const m of st.msgs) box.appendChild(makeEl(m));
   renderChips();
   box.scrollTop = box.scrollHeight;
 }
 function push(m, speakIt = true) {
   st.msgs.push(m);
-  const box = $('#chat'), d = document.createElement('div');
-  d.className = 'msg ' + (m.f === 'me' ? 'me' : 'bot') + (m.res ? ' wide' : '') + (m.ai ? ' ai' : '');
-  d.innerHTML = msgHTML(m); box.appendChild(d);
+  const box = $('#chat'), d = makeEl(m);
+  box.appendChild(d);
   requestAnimationFrame(() => d.scrollIntoView({ behavior: 'smooth', block: m.res || (m.txt && m.txt.length > 400) ? 'start' : 'end' }));
   if (m.f === 'bot' && speakIt) speak(m.res ? '' : (m.ml ? tr(m.ml) : m.em ? tr(U.emergency) : m.txt));
 }
@@ -259,22 +291,25 @@ let typingEl = null;
 function typing(on, label) {
   if (typingEl) { typingEl.remove(); typingEl = null; }
   if (!on) return;
-  typingEl = document.createElement('div'); typingEl.className = 'msg bot typing';
-  typingEl.innerHTML = `<span class="dots"><i></i><i></i><i></i></span>${label ? ' <small>' + esc(tr(label)) + '</small>' : ''}`;
+  typingEl = document.createElement('div'); typingEl.className = 'line';
+  typingEl.innerHTML = `<img class="av" src="icons/icon-192.png" alt=""><div class="msg bot typing"><span class="dots"><i></i><i></i><i></i></span>${label ? '<span>' + esc(tr(label)) + '</span>' : ''}</div>`;
   $('#chat').appendChild(typingEl); typingEl.scrollIntoView({ block: 'end' });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function botSay(ml, extra) { typing(true); await wait(450 + Math.random() * 350); typing(false); bot(ml, extra); }
 
 /* ───────────── consultation flow (offline engine) ───────────── */
-async function start(note) {
-  fresh(); chips = null; render();
+async function start(note, opts = {}) {
+  fresh(); chips = null; showHome(false); render();
   if (note) bot(note, { note: 1 });
   await botSay(U.greet);
   setChips(U.patients.map(([ml, v]) => ({ ml, v })), async ([it]) => {
     st.patient = it.v; me(it.ml);
     if (it.v === 'infant') await botSay(U.infantWarn);
     if (it.v === 'preg') await botSay(U.pregWarn);
+    const c = opts.complaint;
+    if (c && st.mode === 'ai') return sendAI(tr(tagML(c)));
+    if (c) { addTag(c); me(tagML(c)); return askRed(); }
     askComplaint();
   });
 }
@@ -489,8 +524,9 @@ function consentAI(then) {
   modal(tr(U.title) + ' ✨', md(tr(U.aiConsent)), [[tr(U.cancel), null], [tr(U.agree), () => { LS.set('hm_ai', true); then && then(); }]]);
 }
 function toggleAI() {
-  if (st.mode === 'ai') { LS.set('hm_ai', false); return start(U.aiOffNote); }
-  consentAI(() => start(U.aiOnNote));
+  const home = inHome();
+  if (st.mode === 'ai') { LS.set('hm_ai', false); if (home) { st.mode = 'offline'; return render(); } return start(U.aiOffNote); }
+  consentAI(() => { if (home) { st.mode = 'ai'; return render(); } start(U.aiOnNote); });
 }
 
 /* ───────────── reports ───────────── */
@@ -514,6 +550,7 @@ function readFile(f) {
 async function onFiles(list) {
   const fs = [...list].slice(0, 3); $('#file').value = '';
   if (!fs.length) return;
+  if (inHome()) { fresh(); st.patient = 'adult'; showHome(false); render(); }
   if (st.mode !== 'ai') {
     bot(U.reportOffline);
     return setChips([{ ml: U.turnOnAI, v: 'ai', cls: 'go' }], () => consentAI(() => start(U.aiOnNote)));
@@ -607,10 +644,12 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#micBtn').onclick = mic;
   $('#spkBtn').onclick = toggleSpeak; $('#spkBtn').textContent = speakOn ? '🔊' : '🔈';
   $('#aiBtn').onclick = toggleAI;
-  $('#histBtn').onclick = showHistory;
-  $('#newBtn').onclick = () => start();
+  $('#homeBtn').onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); showHome(true); render(); };
+  $('#hStart').onclick = () => start();
+  $('#hHist').onclick = showHistory;
+  $('#hReport').onclick = () => aiOn() ? $('#file').click() : consentAI(() => { st.mode = 'ai'; render(); $('#file').click(); });
   document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
-  start();
+  fresh(); showHome(true); render();
   if (!LS.get('hm_disc', false)) modal(tr(U.discTitle), `<p>⚠️ ${esc(tr(U.disclaimer))}</p><p>${esc(tr(U.emergency)).replace(/\*\*/g, '')}</p>`, [[tr(U.iUnderstand), () => LS.set('hm_disc', true)]]);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 });
