@@ -5,4 +5,11 @@
     "package_name": "io.github.hassanb77.nakshatra",
     "sha256_cert_fingerprints": ["2F:F5:F4:A5:E6:E9:6E:C0:E5:51:83:3B:DC:9F:1D:44:00:66:3C:D2:44:31:54:D9:7D:C9:80:B8:CE:EB:6D:96"]
   }
+},{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.hassanb77.homeomitra",
+    "sha256_cert_fingerprints": ["2F:F5:F4:A5:E6:E9:6E:C0:E5:51:83:3B:DC:9F:1D:44:00:66:3C:D2:44:31:54:D9:7D:C9:80:B8:CE:EB:6D:96"]
+  }
 }]
