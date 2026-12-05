@@ -155,3 +155,16 @@ function showGuna(b, g) {
   }));
   $('#matchRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+/* Vedic Rasi summary — always shown, even in Western mode */
+function rasiCard(p) {
+  const v = vedicOf(p), ms = SIGNS[v.moonSign], lg = SIGNS[v.lagna], nk = v.nak, te = isTe();
+  const nm = s => te ? s.te : s.v;
+  return `<div class="card rasiCard"><h3>${LL('Vedic Rasi (Janma Rashi)', 'జన్మ రాశి (వైదిక)')}</h3>
+    <div class="big3">
+      <div>${G(ms.g)}<b>${nm(ms)}</b><div class="small muted">${te ? ms.v : ms.te}</div><span>${LL('Rashi · Moon sign', 'రాశి · చంద్ర రాశి')}</span></div>
+      <div><span class="g" style="font-size:28px;color:var(--gold2);display:block">☾</span><b>${te ? NAK[nk.idx][1] : NAK[nk.idx][0]}</b><div class="small muted">${te ? nk.pada + 'వ పాదం' : 'pada ' + nk.pada}</div><span>${LL('Birth star', 'జన్మ నక్షత్రం')}</span></div>
+      <div>${G(lg.g)}<b>${nm(lg)}</b><div class="small muted">${te ? lg.v : lg.te}</div><span>${p.timeKnown ? LL('Lagna', 'లగ్నం') : LL('Lagna (time unknown)', 'లగ్నం (సమయం తెలియదు)')}</span></div>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">${LL('Sidereal (Lahiri) — the Rasi used in Telugu Panchangam. Switch to "Vedic" at the top for the full Vedic chart.', 'లాహిరి అయనాంశ — తెలుగు పంచాంగంలో వాడే రాశి. పూర్తి వైదిక చక్రం కోసం పైన "వైదిక" ఎంచుకోండి.')}</p></div>`;
+}

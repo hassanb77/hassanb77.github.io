@@ -483,6 +483,7 @@ function renderChart() {
     <button class="btn ghost" id="chEdit" style="padding:8px 12px">${t('edit')}</button></div>
     ${!p.timeKnown ? `<p class="small" style="color:#fcd34d">${t('noTimeWarn')}</p>` : ''}
   </div>
+  ${ved ? '' : rasiCard(p)}
   <div class="card"><h3>${t(ved ? 'vedEss' : 'big3')}</h3>
     <div class="big3">${big.map(([tt, si, sub]) => `<div>${G(SIGNS[si].g)}<b>${sName(SIGNS[si])}</b><div class="small muted">${sAlt(SIGNS[si])}</div><span>${tt} · ${sub}</span></div>`).join('')}</div>
     <div style="margin-top:12px" class="row wrap">
