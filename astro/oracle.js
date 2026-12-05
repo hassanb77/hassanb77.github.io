@@ -689,17 +689,73 @@ function mdSections(t) {
   if (cur.h || cur.p.length) out.push(cur);
   return out.map(c => ({ h: c.h, p: c.p.join('<br>').replace(/(<br>){2,}/g, '<br><br>').replace(/^(<br>)+|(<br>)+$/g, '') })).filter(c => c.h || c.p);
 }
-async function aiAnswer(q, A) {
+async function aiCall(q, facts, engine, conv) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 50000);
   try {
-    const engine = A.sections.map(x => (x.h ? plain(x.h) + ': ' : '') + plain(x.p)).join('\n');
     const r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lang: LANG, q, today: new Date().toDateString(), facts: chartFacts(), engine, hist: AI.conv.slice(-6) }) });
+      body: JSON.stringify({ lang: LANG, q, today: new Date().toDateString(), facts, engine, hist: conv ? AI.conv.slice(-6) : [] }) });
     if (r.status === 429) return { rate: true };
     const d = await r.json(); if (!r.ok || !d.text) return {};
-    AI.conv.push({ r: 'me', t: q }, { r: 'ai', t: d.text }); AI.conv = AI.conv.slice(-6);
-    const secs = mdSections(d.text); return secs.length ? { sections: secs } : {};
+    if (conv) { AI.conv.push({ r: 'me', t: q }, { r: 'ai', t: d.text }); AI.conv = AI.conv.slice(-6); }
+    const secs = mdSections(d.text); return secs.length ? { sections: secs, text: d.text } : {};
   } catch (e) { return {}; } finally { clearTimeout(to); }
+}
+function aiAnswer(q, A) {
+  return aiCall(q, chartFacts(), A.sections.map(x => (x.h ? plain(x.h) + ': ' : '') + plain(x.p)).join('\n'), true);
+}
+
+/* ---------- AI palm reading (palm metrics only — photos never leave the phone) ---------- */
+function palmFacts() {
+  const L = [];
+  for (const side of ['left', 'right']) {
+    const r = PALM[side]; if (!r) { L.push(`${side} hand: not scanned`); continue; }
+    L.push(`${side.toUpperCase()} hand (${side === 'left' ? 'what you were born with' : 'what you have made of it'}): hand type ${r.handType} (${r.square ? 'square' : 'long'} palm, ${r.longF ? 'long' : 'short'} fingers), relationship lines ${r.marriage}, photo quality ${r.ok ? 'good' : 'weak'}.`);
+    Object.keys(r.lines).forEach(k => { const x = r.lines[k]; L.push(`- ${k} line: strength ${Math.round(x.score)}%, length ${Math.round(x.len)}%, breaks ${x.breaks || 0}`); });
+  }
+  if (S.profile && vedicChart()) L.push('\nBirth chart (for combining with the palm):\n' + chartFacts());
+  return L.join('\n');
+}
+function palmEngine() {
+  const out = [];
+  for (const side of ['left', 'right']) {
+    const r = PALM[side]; if (!r) continue;
+    out.push(side + ' hand: ' + Object.keys(LINES).map(k => `${LINES[k].en}: ${plain(lineReading(k, r.lines[k]))}`).join(' | ') + ` | relationship: ${PT.en.marriage[Math.min(r.marriage, 3)] || ''}`);
+  }
+  return out.join('\n');
+}
+const palmKey = () => ['left', 'right'].map(s => PALM[s] ? PALM[s].t : 0).join('-') + LANG;
+function aiPalmCard() {
+  if (!AI_URL || (!PALM.left && !PALM.right)) return '';
+  const saved = store.get('palmAI', null), fresh = saved && saved.k === palmKey();
+  return `<div class="card aiPalm" id="aiPalm"><div class="row" style="gap:12px;align-items:center"><div class="chatAv big">✨</div>
+    <div style="flex:1"><h2 style="margin:0">${L2('AI palm reading', 'AI హస్తరేఖ విశ్లేషణ')}</h2>
+    <p class="muted small" style="margin:2px 0 0">${L2('A detailed reading of your lines' + (PALM.left && PALM.right ? ', both hands together' : '') + ', combined with your birth chart.', 'మీ చేతి రేఖల వివరమైన విశ్లేషణ' + (PALM.left && PALM.right ? ' — రెండు చేతులు కలిపి' : '') + ', మీ జాతకంతో కలిపి.')}</p></div></div>
+    <div id="aiPalmOut">${fresh ? saved.html : ''}</div>
+    <button class="btn" style="width:100%;margin-top:12px" id="aiPalmGo">${fresh ? '🔄 ' + L2('Read again', 'మళ్ళీ చదవండి') : '✨ ' + L2('Read my palm with AI', 'AI తో నా చేయి చదవండి')}</button>
+    ${PALM.left && PALM.right ? '' : `<p class="small muted" style="margin:8px 0 0">${L2('Tip: scan both hands for a fuller reading.', 'సూచన: రెండు చేతులు scan చేస్తే మరింత పూర్తి విశ్లేషణ వస్తుంది.')}</p>`}</div>`;
+}
+function bindAiPalm(v) {
+  const go = v.querySelector('#aiPalmGo'); if (!go) return;
+  go.onclick = () => {
+    buzz(); const out = $('#aiPalmOut');
+    if (!AI.on()) {
+      out.innerHTML = `<div class="msg ai" style="max-width:100%;margin-top:12px">${bubbleAI([{ h: '✨ ' + L2('Use AI for this reading?', 'ఈ విశ్లేషణకు AI వాడాలా?'), p: L2('Your palm-line measurements (strength, length, breaks, hand type – <b>never the photo</b>) and your chart details are sent to Google Gemini to write the reading. You can switch AI off anytime with the ✨ button in the chat.', 'మీ చేతి రేఖల కొలతలు (బలం, పొడవు, విరుపులు, చేతి రకం – <b>ఫోటో కాదు</b>), మీ జాతక వివరాలు విశ్లేషణ రాయడానికి Google Gemini కు పంపబడతాయి. Chat లోని ✨ బటన్‌తో ఎప్పుడైనా AI ఆపవచ్చు.') }])}
+        <div class="aiAsk"><button class="btn" data-ai="1">✨ ${L2('Yes, use AI', 'సరే, AI వాడండి')}</button><button class="chip" data-ai="0">${L2('No', 'వద్దు')}</button></div></div>`;
+      out.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => { buzz(); store.set('aiOn', b.dataset.ai === '1'); out.innerHTML = ''; if (AI.on()) go.onclick(); });
+      return;
+    }
+    go.disabled = true;
+    out.innerHTML = `<div class="msg ai typing" style="max-width:100%;margin-top:12px"><span class="dots"><i></i><i></i><i></i></span> <span class="muted small">${L2('Reading the lines of your palm…', 'మీ చేతి రేఖలు చదువుతున్నాను…')}</span></div>`;
+    const q = L2('Give me a detailed palmistry reading from these palm measurements: personality, heart/love, head/career, life/health energy, fate and relationships. Compare the left hand (born with) and right hand (became) if both are given, and connect it with my birth chart where helpful. End with practical advice.',
+      'ఈ చేతి రేఖల కొలతల ఆధారంగా నాకు వివరమైన హస్తరేఖా విశ్లేషణ ఇవ్వండి: స్వభావం, హృదయ రేఖ/ప్రేమ, శిరో రేఖ/ఉద్యోగం, ఆయుర్ రేఖ/ఆరోగ్య శక్తి, భాగ్య రేఖ, వివాహ రేఖలు. రెండు చేతులు ఉంటే ఎడమ చేయి (పుట్టుకతో వచ్చినది), కుడి చేయి (మీరు మారినది) పోల్చి చెప్పండి, అవసరమైన చోట నా జాతకంతో కలిపి చెప్పండి. చివరలో ఆచరణీయ సలహాలు ఇవ్వండి.');
+    aiCall(q, palmFacts(), palmEngine(), false).then(r => {
+      go.disabled = false;
+      if (r.sections) {
+        const html = `<div class="msg ai" style="max-width:100%;margin-top:12px">${bubbleAI(r.sections)}<div class="aiFoot"><span class="aiTag">✨ AI</span> ${L2('For guidance & entertainment.', 'మార్గదర్శనం, వినోదం కోసం.')}</div></div>`;
+        out.innerHTML = html; store.set('palmAI', { k: palmKey(), html }); go.textContent = '🔄 ' + L2('Read again', 'మళ్ళీ చదవండి'); sparkle(go, ['✦', '✧']);
+      } else out.innerHTML = `<p class="small" style="color:#fcd34d;margin:12px 0 0">⚠ ${r.rate ? L2('AI limit reached for now – please try again later.', 'ప్రస్తుతానికి AI పరిమితి దాటింది – కాసేపాగి మళ్ళీ ప్రయత్నించండి.') : L2('AI is not reachable right now – please check your internet and try again.', 'AI ప్రస్తుతం అందుబాటులో లేదు – ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.')}</p>`;
+    });
+  };
 }
 
 /* ================= BOOT ================= */

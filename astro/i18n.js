@@ -58,7 +58,7 @@ const UI = {
   leftDesc: ['Shows the gifts and nature you were born with.', 'పుట్టుకతో వచ్చిన స్వభావం, ప్రతిభలు చూపిస్తుంది.'], rightDesc: ['Shows what you have built and where you are heading.', 'మీరు సాధించినది, మీ భవిష్యత్ దిశ చూపిస్తుంది.'],
   hand: [' hand', ' హస్తం'], notDetected: ['Hand not clearly detected — try brighter light and a plain background for a better reading.', 'చేయి స్పష్టంగా కనిపించలేదు — ఎక్కువ వెలుతురు, సాదా బ్యాక్‌గ్రౌండ్‌తో మళ్ళీ ప్రయత్నించండి.'],
   noScan: ['No scan yet', 'ఇంకా scan చేయలేదు'], scanL: ['Scan left hand', 'ఎడమ చేయి scan'], scanR: ['Scan right hand', 'కుడి చేయి scan'], rescan: ['Rescan', 'మళ్ళీ scan'], photo: ['🖼 Photo', '🖼 ఫోటో'],
-  palmPrivacy: ['Analysis runs privately on your phone — photos never leave the device. For entertainment.', 'విశ్లేషణ మీ ఫోన్‌లోనే జరుగుతుంది — ఫోటోలు బయటకు వెళ్ళవు. వినోదం కోసం.'],
+  palmPrivacy: ['Line detection runs privately on your phone — photos never leave the device (AI reading sends only line measurements, if you choose it). For entertainment.', 'రేఖల గుర్తింపు మీ ఫోన్‌లోనే జరుగుతుంది — ఫోటోలు బయటకు వెళ్ళవు (AI విశ్లేషణ ఎంచుకుంటే రేఖల కొలతలు మాత్రమే పంపబడతాయి). వినోదం కోసం.'],
   bothHands: ['Both hands', 'రెండు చేతులు'], combined: ['Combined reading', 'సమగ్ర ఫలితం'], bornBecame: ['Born with → Became', 'పుట్టుకతో → ఇప్పుడు'],
   scanBoth: ['Scan both hands to unlock the combined reading.', 'సమగ్ర ఫలితం కోసం రెండు చేతులూ scan చేయండి.'],
   scanLeftToo: ['Scan your left hand to unlock the combined reading.', 'సమగ్ర ఫలితం కోసం ఎడమ చేయి కూడా scan చేయండి.'], scanRightToo: ['Scan your right hand to unlock the combined reading.', 'సమగ్ర ఫలితం కోసం కుడి చేయి కూడా scan చేయండి.'],

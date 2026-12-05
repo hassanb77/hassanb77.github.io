@@ -323,12 +323,13 @@ function renderPalm() {
   };
   v.innerHTML = `<div class="card"><h2>${t('palmTitle')}</h2>
       <p class="muted small" style="margin:0">${t('palmHow')}</p></div>
-    ${card('left')}${card('right')}${compareCard()}
+    ${card('left')}${card('right')}${compareCard()}${typeof aiPalmCard === 'function' ? aiPalmCard() : ''}
     <p class="small muted" style="text-align:center;margin:16px 10px">${t('palmPrivacy')}</p>
     <input type="file" accept="image/*" capture="environment" id="palmFile" hidden>`;
   v.querySelectorAll('[data-scan]').forEach(b => b.onclick = () => { buzz(); openCamera(b.dataset.scan); });
   v.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { buzz(); pickFile(b.dataset.up, false); });
   v.querySelectorAll('.meter').forEach(m => m.onclick = () => { buzz(); m.classList.toggle('open'); });
+  if (typeof bindAiPalm === 'function') bindAiPalm(v);
 }
 function compareCard() {
   const L = PALM.left, R = PALM.right, X = P();
