@@ -483,14 +483,10 @@ function renderChart() {
     <button class="btn ghost" id="chEdit" style="padding:8px 12px">${t('edit')}</button></div>
     ${!p.timeKnown ? `<p class="small" style="color:#fcd34d">${t('noTimeWarn')}</p>` : ''}
   </div>
-  ${ved ? '' : rasiCard(p)}
-  <div class="card"><h3>${t(ved ? 'vedEss' : 'big3')}</h3>
+  ${rasiCard(p)}
+  ${ved ? '' : `<div class="card"><h3>${t('big3')} <span class="muted small">(${isTe() ? 'పాశ్చాత్య పద్ధతి' : 'Western method'})</span></h3>
     <div class="big3">${big.map(([tt, si, sub]) => `<div>${G(SIGNS[si].g)}<b>${sName(SIGNS[si])}</b><div class="small muted">${sAlt(SIGNS[si])}</div><span>${tt} · ${sub}</span></div>`).join('')}</div>
-    <div style="margin-top:12px" class="row wrap">
-      <span class="chip wide">☾ ${t('janma')}: <b>${nakName(nk.idx)}</b> <span class="muted">${nakAlt(nk.idx)}</span> · ${isTe() ? nk.pada + 'వ పాదం' : 'pada ' + nk.pada}</span>
-      <span class="chip">${t('nakLord')}: ${pName(NAK[nk.idx][2])}</span>
-    </div>
-  </div>
+  </div>`}
   <div class="card">
     <div class="row between"><h2 style="margin:0">${t('birthChart')}</h2>
       <div class="seg" id="chartSeg"><span class="pill"></span><button data-c="south">${t('south')}</button><button data-c="wheel">${t('wheel')}</button></div></div>
