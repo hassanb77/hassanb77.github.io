@@ -2,7 +2,9 @@
 /* Telugu content + UI strings. Arrays MUST keep the same length as the English pools
    so that the same seeded pick gives the same prediction in both languages. */
 let LANG = (() => { try { return JSON.parse(localStorage.getItem('nk_lang')) || 'te'; } catch (e) { return 'te'; } })();
-const isTe = () => LANG === 'te';
+const isTe = () => LANG === 'te' || LANG === 'hi';
+const nextLang = () => LANG === 'te' ? 'hi' : LANG === 'hi' ? 'en' : 'te';
+const LANG_LABEL = { te: 'తెలుగు', hi: 'हिन्दी', en: 'English' };
 
 const UI = {
   brandSub: ['Your cosmic companion', 'మీ జ్యోతిష సహచరి'],

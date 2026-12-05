@@ -425,7 +425,7 @@ function answer(q) {
     secs.push({ h: H('☀ Your day', '☀ మీ రోజు'), p: R.overview });
     secs.push({ h: H('📊 Areas', '📊 రంగాలు'), p: Object.keys(CATS).map(k => `${CATS[k].icon} ${isTe() ? TE.cats[k].name : CATS[k].name}: <b>${R.scores[k]}%</b> — ${R.texts[k]}`).join('<br>') });
   } else if (I === 'month' || I === 'year') {
-    const F = I === 'month' ? monthForecast(vc.moonSign, /next|వచ్చే/.test(q.toLowerCase()) ? 1 : 0, true) : yearForecast(vc.moonSign, det.year || (now.getFullYear() + (/next|వచ్చే/.test(q.toLowerCase()) ? 1 : 0)), true);
+    const F = I === 'month' ? monthForecast(vc.moonSign, /next|వచ్చే|अगल/.test(q.toLowerCase()) ? 1 : 0, true) : yearForecast(vc.moonSign, det.year || (now.getFullYear() + (/next|వచ్చే|अगल/.test(q.toLowerCase()) ? 1 : 0)), true);
     secs.push({ h: (I === 'month' ? '🗓 ' : '📆 ') + F.title, p: F.overview });
     secs.push({ h: H('📊 Areas', '📊 రంగాలు'), p: Object.keys(CATS).map(k => `${CATS[k].icon} ${isTe() ? TE.cats[k].name : CATS[k].name}: <b>${F.avg[k]}%</b> — ${F.text[k]}${F.bestM ? ' ' + L2('Best', 'మంచి నెలలు') + ': ' + F.bestM[k] : ''}`).join('<br>') });
     if (F.best) secs.push({ h: H('✨ Best days', '✨ మంచి రోజులు'), p: F.best });
@@ -577,7 +577,7 @@ function openChat(q) {
   const mic = $('#chatMic');
   if (mic) mic.onclick = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR();
-    r.lang = isTe() ? 'te-IN' : 'en-IN'; r.interimResults = false; mic.classList.add('rec');
+    r.lang = LANG === 'hi' ? 'hi-IN' : isTe() ? 'te-IN' : 'en-IN'; r.interimResults = false; mic.classList.add('rec');
     r.onresult = ev => { ta.value = ev.results[0][0].transcript; ta.oninput(); };
     r.onend = () => mic.classList.remove('rec'); r.onerror = () => mic.classList.remove('rec');
     try { r.start(); } catch (e) { mic.classList.remove('rec'); }

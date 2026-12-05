@@ -140,7 +140,7 @@ const qName = q => isTe() ? TE.q[q] : q;
 const ordH = n => isTe() ? n + 'వ' : ord(n);
 const sAbout = i => isTe() ? TE.signs[i][0] : SIGNS[i].about;
 const sTraits = i => isTe() ? TE.signs[i][1] : SIGNS[i].traits;
-const locale = () => isTe() ? 'te-IN' : undefined;
+const locale = () => LANG === 'hi' ? 'hi-IN' : isTe() ? 'te-IN' : undefined;
 const pool = () => isTe()
   ? { cats: TE.cats, open: TE.open, close: TE.close, affirm: TE.affirm, colors: TE.colors, ht: TE.houseTopic, mt: TE.moonTip, orb: TE.orb }
   : { cats: CATS, open: OPEN, close: CLOSE, affirm: AFFIRM, colors: COLORS.map(c => c[0]), ht: HOUSE_TOPIC, mt: MOON_HOUSE_TIP, orb: ORB };
@@ -521,7 +521,7 @@ function openProfile() {
   $('#sheet').innerHTML = `
     <div style="text-align:center"><div class="g" style="font-size:40px;color:var(--gold2)">✦</div><h2 style="font-size:24px">${t('birthDetails')}</h2>
     <p class="muted small" style="margin:0">${t('storedLocal')}</p>
-    <button class="chip" id="fLang" style="margin-top:10px">🌐 ${isTe() ? 'English' : 'తెలుగు'}</button></div>
+    <button class="chip" id="fLang" style="margin-top:10px">🌐 <span data-keep>${LANG_LABEL[nextLang()]}</span></button></div>
     <label>${t('name')}</label><input id="fName" value="${esc(p.name)}" placeholder="${t('namePh')}" autocomplete="given-name">
     <label>${t('dob')}</label><input id="fDate" type="date" value="${p.date}" max="${new Date().toISOString().slice(0, 10)}">
     <label>${t('tob')}</label><input id="fTime" type="time" value="${p.time || '12:00'}" ${p.timeKnown ? '' : 'disabled'}>
@@ -532,7 +532,7 @@ function openProfile() {
   $('#modal').classList.add('on');
   $('#fLang').onclick = () => {
     const keep = { name: $('#fName').value, date: $('#fDate').value, time: $('#fTime').value, timeKnown: !$('#fUnk').checked, city: $('#fCity').value };
-    setLang(isTe() ? 'en' : 'te'); const old = S.profile; S.profile = old; openProfileWith(keep);
+    setLang(nextLang()); const old = S.profile; S.profile = old; openProfileWith(keep);
   };
   $('#fUnk').onchange = e => $('#fTime').disabled = e.target.checked;
   if ($('#fCancel')) $('#fCancel').onclick = () => $('#modal').classList.remove('on');
@@ -564,19 +564,19 @@ function setupSeg(seg, value, cb, attr) {
   seg._place = place;
 }
 function applyStatic() {
-  document.documentElement.lang = isTe() ? 'te' : 'en';
+  document.documentElement.lang = LANG;
   document.body.classList.toggle('lang-te', isTe());
   $('.brand small').textContent = t('brandSub');
   $('#modeSeg [data-mode="vedic"]').textContent = t('vedic');
   $('#modeSeg [data-mode="western"]').textContent = t('western');
-  $('#langBtn').textContent = isTe() ? 'EN' : 'తె';
+  $('#langBtn').textContent = { te: 'हि', hi: 'EN', en: 'తె' }[LANG];
   const nav = { today: 'navToday', sky: 'navSky', match: 'navMatch', palm: 'navPalm', chart: 'navChart' };
   $('#nav').querySelectorAll('button').forEach(b => { const svg = b.querySelector('svg').outerHTML; b.innerHTML = svg + t(nav[b.dataset.v]); });
   const ms = $('#modeSeg'); ms._place && requestAnimationFrame(ms._place);
 }
-function setLang(l) { LANG = l; store.set('lang', l); applyStatic(); render(); }
+function setLang(l) { const was = LANG; LANG = l; store.set('lang', l); if (was === 'hi' && l !== 'hi') return location.reload(); applyStatic(); render(); window.hiApply && hiApply(); }
 setupSeg($('#modeSeg'), S.mode, m => { S.mode = m; store.set('mode', m); S.viewSign = null; S.matchA = null; S.chartStyle = null; toast(t(m === 'vedic' ? 'vedToast' : 'wesToast')); render(); }, 'mode');
-$('#langBtn').onclick = () => { buzz(); setLang(isTe() ? 'en' : 'te'); toast(t('langToast')); };
+$('#langBtn').onclick = () => { buzz(); setLang(nextLang()); toast(LANG_LABEL[LANG]); };
 $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { buzz(); go(b.dataset.v); });
 function go(view) {
   if (S.playing) stopPlay();
