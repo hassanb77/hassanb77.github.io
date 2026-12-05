@@ -151,7 +151,7 @@ nav button.on svg{transform:translateY(-2px) scale(1.1);filter:drop-shadow(0 0 6
 .check input{width:auto}
 
 /* palm */
-.palmImg{position:relative;width:100%;max-width:300px;aspect-ratio:3/4;margin:0 auto;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000}
+.palmImg{position:relative;width:100%;max-width:320px;aspect-ratio:320/340;margin:0 auto;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000}
 .palmImg img,.palmImg .ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .palmImg img:first-child{filter:brightness(.55) saturate(.6)}
 .palmImg img.ov{mix-blend-mode:screen;opacity:.9}
@@ -172,7 +172,12 @@ nav button.on svg{transform:translateY(-2px) scale(1.1);filter:drop-shadow(0 0 6
 .scan{display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(circle,#1b1450,#05040f)}
 .scan.on{display:flex}
 .scanBox{position:relative;width:min(75vw,300px);aspect-ratio:3/4;border-radius:20px;overflow:hidden;border:2px solid var(--gold);box-shadow:0 0 40px rgba(247,201,107,.35)}
-.scanBox img{width:100%;height:100%;object-fit:cover;filter:saturate(.5) brightness(.8)}
+.scanBox img{width:100%;height:100%;object-fit:contain;background:#000;filter:saturate(.7) brightness(.85);transition:transform .35s,opacity .35s}
+.scanBox .ov{position:absolute;inset:0;width:100%;height:100%}
+.scanBox img.zoomOut{transform:scale(1.6);opacity:0}.scanBox img.zoomIn{animation:zoomIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes zoomIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.scanBox.palmMode{aspect-ratio:320/340}
+.boxPulse{animation:pulse 1s infinite}
 .scanBox .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(247,201,107,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(247,201,107,.12) 1px,transparent 1px);background-size:20px 20px}
 .scanBox .beam{position:absolute;left:0;right:0;height:60px;background:linear-gradient(180deg,transparent,rgba(247,201,107,.55),transparent);animation:beam 1.4s ease-in-out infinite alternate;mix-blend-mode:screen}
 @keyframes beam{from{top:-60px}to{top:100%}}
