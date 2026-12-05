@@ -128,10 +128,27 @@ function mySign() {
   return isVedic() ? signOf(n.moon.lon) : signOf(n.sun.lon);
 }
 
+/* ================= LANGUAGE HELPERS ================= */
+const sName = s => isTe() ? s.te : (isVedic() ? s.v : s.n);
+const sAlt = s => isTe() ? (isVedic() ? s.v : s.n) : s.te;
+const pName = k => isTe() ? PLANETS[k].te : k;
+const pMean = k => isTe() ? TE.planetMean[k] : PLANETS[k].mean;
+const nakName = i => isTe() ? NAK[i][1] : NAK[i][0];
+const nakAlt = i => isTe() ? NAK[i][0] : NAK[i][1];
+const elName = e => isTe() ? TE.el[e] : e;
+const qName = q => isTe() ? TE.q[q] : q;
+const ordH = n => isTe() ? n + 'వ' : ord(n);
+const sAbout = i => isTe() ? TE.signs[i][0] : SIGNS[i].about;
+const sTraits = i => isTe() ? TE.signs[i][1] : SIGNS[i].traits;
+const locale = () => isTe() ? 'te-IN' : undefined;
+const pool = () => isTe()
+  ? { cats: TE.cats, open: TE.open, close: TE.close, affirm: TE.affirm, colors: TE.colors, ht: TE.houseTopic, mt: TE.moonTip, orb: TE.orb }
+  : { cats: CATS, open: OPEN, close: CLOSE, affirm: AFFIRM, colors: COLORS.map(c => c[0]), ht: HOUSE_TOPIC, mt: MOON_HOUSE_TIP, orb: ORB };
+
 /* ================= HOROSCOPE ENGINE ================= */
 function skyAt(date) { return positions(jdFromDate(date), isVedic()); }
 function reading(signIdx, date) {
-  const pos = skyAt(date), rng = seeded(`${dkey(date)}|${signIdx}|${S.mode}`);
+  const pos = skyAt(date), rng = seeded(`${dkey(date)}|${signIdx}|${S.mode}`), L = pool();
   const house = k => (signOf(pos.find(p => p.key === k).lon) - signIdx + 12) % 12 + 1;
   const pts = k => { const h = house(k); return GOOD[k].includes(h) ? 1 : BAD[k].includes(h) ? -1 : 0; };
   const scores = {}, texts = {};
@@ -141,28 +158,39 @@ function reading(signIdx, date) {
     let v = Math.round(58 + (s / tw) * 32 + (rng() - .5) * 18);
     v = Math.max(18, Math.min(97, v));
     scores[c] = v;
-    texts[c] = pick(rng, v >= 70 ? def.good : v >= 45 ? def.mid : def.low);
+    texts[c] = pick(rng, v >= 70 ? L.cats[c].good : v >= 45 ? L.cats[c].mid : L.cats[c].low);
   }
   const avg = Object.values(scores).reduce((a, b) => a + b) / 4;
   const tone = avg >= 68 ? 'good' : avg >= 48 ? 'mid' : 'low';
   const mh = house('Moon'), jh = house('Jupiter'), sh = house('Saturn');
-  let overview = `${pick(rng, OPEN[tone])} With the Moon moving through your ${ord(mh)} house of ${HOUSE_TOPIC[mh - 1]}, ${MOON_HOUSE_TIP[mh - 1]} `;
-  overview += GOOD.Jupiter.includes(jh) ? `Jupiter in your ${ord(jh)} house quietly blesses ${HOUSE_TOPIC[jh - 1]}. ` : `Jupiter in your ${ord(jh)} house asks for wisdom around ${HOUSE_TOPIC[jh - 1]}. `;
-  if (BAD.Saturn.includes(sh)) overview += `Saturn's transit of your ${ord(sh)} house is a lesson in patience — steady effort pays off later. `;
-  else if (GOOD.Saturn.includes(sh)) overview += `Saturn in your ${ord(sh)} house rewards discipline with solid results. `;
-  overview += pick(rng, CLOSE);
-  const color = pick(rng, COLORS), num = 1 + Math.floor(rng() * 9);
-  const hr = 6 + Math.floor(rng() * 14), time = `${((hr + 11) % 12) + 1}${hr < 12 ? 'am' : 'pm'}–${((hr + 12) % 12) + 1}${hr + 1 < 12 ? 'am' : 'pm'}`;
-  return { scores, texts, overview, color, num, time, stars: Math.max(1, Math.min(5, Math.round(avg / 20))), affirm: pick(rng, AFFIRM), mh };
+  const opener = pick(rng, L.open[tone]);
+  let overview;
+  if (isTe()) {
+    overview = `${opener} చంద్రుడు మీ ${mh}వ ఇంట్లో (${L.ht[mh - 1]}) సంచరిస్తున్నాడు — ${L.mt[mh - 1]} `;
+    overview += GOOD.Jupiter.includes(jh) ? `గురువు మీ ${jh}వ ఇంట్లో ఉండి ${L.ht[jh - 1]} విషయాల్లో ఆశీర్వదిస్తున్నాడు. ` : `గురువు మీ ${jh}వ ఇంట్లో ఉన్నాడు — ${L.ht[jh - 1]} విషయాల్లో వివేకంతో వ్యవహరించండి. `;
+    if (BAD.Saturn.includes(sh)) overview += `శని మీ ${sh}వ ఇంట్లో సంచారం — ఓర్పు అవసరం; నిలకడైన శ్రమ తర్వాత ఫలిస్తుంది. `;
+    else if (GOOD.Saturn.includes(sh)) overview += `శని మీ ${sh}వ ఇంట్లో ఉండి క్రమశిక్షణకు మంచి ఫలితాలు ఇస్తాడు. `;
+  } else {
+    overview = `${opener} With the Moon moving through your ${ord(mh)} house of ${L.ht[mh - 1]}, ${L.mt[mh - 1]} `;
+    overview += GOOD.Jupiter.includes(jh) ? `Jupiter in your ${ord(jh)} house quietly blesses ${L.ht[jh - 1]}. ` : `Jupiter in your ${ord(jh)} house asks for wisdom around ${L.ht[jh - 1]}. `;
+    if (BAD.Saturn.includes(sh)) overview += `Saturn's transit of your ${ord(sh)} house is a lesson in patience — steady effort pays off later. `;
+    else if (GOOD.Saturn.includes(sh)) overview += `Saturn in your ${ord(sh)} house rewards discipline with solid results. `;
+  }
+  overview += pick(rng, L.close);
+  const ci = Math.floor(rng() * COLORS.length), num = 1 + Math.floor(rng() * 9);
+  const color = [L.colors[ci], COLORS[ci][1]];
+  const hr = 6 + Math.floor(rng() * 14), fh = h => `${((h + 11) % 12) + 1}${h % 24 < 12 ? 'am' : 'pm'}`;
+  const time = `${fh(hr)}–${fh(hr + 1)}`;
+  return { scores, texts, overview, color, num, time, stars: Math.max(1, Math.min(5, Math.round(avg / 20))), affirm: pick(rng, L.affirm), mh };
 }
 function panchang(date) {
   const jd = jdFromDate(date), raw = positions(jd, true);
-  const sun = raw[0].lon, moon = raw[1].lon, t = tithi(sun, moon), nk = nakshatra(moon);
-  const ti = t.idx % 15;
-  const tname = ti === 14 ? (t.shukla ? ['Purnima', 'పౌర్ణమి'] : ['Amavasya', 'అమావాస్య']) : TITHI[ti];
-  const yogaIdx = Math.floor(norm(sun + moon) / (360 / 27));
-  return { t, tname, nk, moonSign: signOf(moon), vara: VARA[date.getDay()], yogaIdx };
+  const sun = raw[0].lon, moon = raw[1].lon, tt = tithi(sun, moon), nk = nakshatra(moon);
+  const ti = tt.idx % 15;
+  const tname = ti === 14 ? (tt.shukla ? ['Purnima', 'పౌర్ణమి'] : ['Amavasya', 'అమావాస్య']) : TITHI[ti];
+  return { t: tt, tname, nk, moonSign: signOf(moon), vara: VARA[date.getDay()] };
 }
+const both = pair => isTe() ? `${pair[1]} <span class="muted">${pair[0]}</span>` : `${pair[0]} <span class="te muted">${pair[1]}</span>`;
 function moonSVG(elong, size = 84) {
   const r = size / 2 - 4, c = size / 2, k = Math.abs(Math.cos(elong * RAD)), rx = r * k, top = c - r, bot = c + r;
   const d = elong < 180 ? `M${c},${top} A${r},${r} 0 0 1 ${c},${bot} A${rx},${r} 0 0 ${elong < 90 ? 0 : 1} ${c},${top}`
@@ -177,75 +205,77 @@ function renderToday() {
   if (!S.profile) { v.innerHTML = welcomeCard(); return; }
   const me = mySign(), si = S.viewSign ?? me, sign = SIGNS[si];
   const date = new Date(); date.setDate(date.getDate() + S.dayOff); date.setHours(12, 0, 0, 0);
-  const R = reading(si, date), P = panchang(date);
-  const hour = new Date().getHours(), hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const label = isVedic() ? 'Moon sign · Rashi' : 'Sun sign';
+  const R = reading(si, date), P = panchang(date), L = pool();
+  const hour = new Date().getHours(), hi = t(hour < 12 ? 'gm' : hour < 17 ? 'ga' : 'ge');
+  const label = isVedic() ? t('moonSignLbl') : t('sunSignLbl');
   v.innerHTML = `
-  <div class="greet"><span class="muted small">${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span><b>${hi}, ${esc(S.profile.name.split(' ')[0])} ✨</b></div>
+  <div class="greet"><span class="muted small">${date.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span><b>${hi}, ${esc(S.profile.name.split(' ')[0])} ✨</b></div>
   <div class="card hero" style="--hero:${sign.col}">
     <div class="glyphRing">${ringSVG(sign.col)}<span class="big">${G(sign.g)}</span></div>
     <div style="flex:1;position:relative;z-index:1">
-      <div class="muted small">${si === me ? 'Your ' + label : 'Viewing'}</div>
-      <div class="nm">${isVedic() ? sign.v : sign.n}</div>
-      <div class="te muted">${sign.te} · ${isVedic() ? sign.n : sign.dates}</div>
-      <div class="row wrap" style="gap:6px;margin-top:8px"><span class="chip">${sign.el}</span><span class="chip">${sign.q}</span><span class="chip">${G(PLANETS[sign.ruler].g)} ${sign.ruler}</span></div>
+      <div class="muted small">${si === me ? t('your') + label : t('viewing')}</div>
+      <div class="nm">${sName(sign)}</div>
+      <div class="te muted">${sAlt(sign)}${isVedic() && !isTe() ? ' · ' + sign.n : ''}${!isVedic() ? ' · ' + sign.dates : ''}</div>
+      <div class="row wrap" style="gap:6px;margin-top:8px"><span class="chip">${elName(sign.el)}</span><span class="chip">${qName(sign.q)}</span><span class="chip">${G(PLANETS[sign.ruler].g)} ${pName(sign.ruler)}</span></div>
     </div>
   </div>
-  <div class="scroller" id="signScroll">${SIGNS.map((s, i) => `<button class="signchip ${i === si ? 'on' : ''} ${i === me ? 'me' : ''}" data-s="${i}">${G(s.g)}<span>${isVedic() ? s.v : s.n}</span></button>`).join('')}</div>
-  <div class="tabs">${['Yesterday', 'Today', 'Tomorrow'].map((t, i) => `<button data-d="${i - 1}" class="${S.dayOff === i - 1 ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <div class="scroller" id="signScroll">${SIGNS.map((s, i) => `<button class="signchip ${i === si ? 'on' : ''} ${i === me ? 'me' : ''}" data-s="${i}">${G(s.g)}<span>${sName(s)}</span></button>`).join('')}</div>
+  <div class="tabs">${['yest', 'today', 'tom'].map((k, i) => `<button data-d="${i - 1}" class="${S.dayOff === i - 1 ? 'on' : ''}">${t(k)}</button>`).join('')}</div>
   <div class="card">
-    <div class="row between"><h2>Daily Horoscope</h2><span class="stars5">${'★'.repeat(R.stars)}<span style="opacity:.25">${'★'.repeat(5 - R.stars)}</span></span></div>
-    <p>${R.overview}</p>
-    <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost small" id="shareBtn" style="padding:8px 14px">↗ Share</button></div>
+    <div class="row between"><h2>${t('daily')}</h2><span class="stars5">${'★'.repeat(R.stars)}<span style="opacity:.25">${'★'.repeat(5 - R.stars)}</span></span></div>
+    <p class="${isTe() ? 'teText' : ''}">${R.overview}</p>
+    <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost small" id="shareBtn" style="padding:8px 14px">${t('share')}</button></div>
   </div>
-  <div class="card"><h3>Areas of life · tap to expand</h3>
+  <div class="card"><h3>${t('areas')}</h3>
     <div class="meters">${Object.entries(CATS).map(([k, c]) => `
-      <button class="meter" data-m="${k}"><div class="top"><span style="color:${c.col}">${c.icon} ${c.name}</span><span class="pct">${R.scores[k]}%</span></div>
+      <button class="meter" data-m="${k}"><div class="top"><span style="color:${c.col}">${c.icon} ${isTe() ? TE.cats[k].name : c.name}</span><span class="pct">${R.scores[k]}%</span></div>
       <div class="bar"><i style="background:linear-gradient(90deg,${c.col}88,${c.col})" data-w="${R.scores[k]}"></i></div><div class="txt">${R.texts[k]}</div></button>`).join('')}</div>
   </div>
-  <div class="card"><h3>Lucky today</h3>
+  <div class="card"><h3>${t('lucky')}</h3>
     <div class="lucky">
-      <div><b>${R.num}</b><span>Number</span></div>
+      <div><b>${R.num}</b><span>${t('number')}</span></div>
       <div><div class="swatch" style="background:${R.color[1]};color:${R.color[1]}"></div><span style="text-transform:none;font-size:12px;color:var(--text)">${R.color[0]}</span></div>
-      <div><b style="font-size:14px;line-height:28px">${R.time}</b><span>Time</span></div>
-      <div><b>${G(PLANETS[sign.ruler].g)}</b><span>Ruler</span></div>
+      <div><b style="font-size:14px;line-height:28px">${R.time}</b><span>${t('time')}</span></div>
+      <div><b>${G(PLANETS[sign.ruler].g)}</b><span>${t('ruler')}</span></div>
     </div>
   </div>
-  <div class="card"><h2>Panchangam <span class="te muted" style="font-size:14px">పంచాంగం</span></h2>
+  <div class="card"><h2>${isTe() ? 'పంచాంగం <span class="muted" style="font-size:14px">Panchangam</span>' : 'Panchangam <span class="te muted" style="font-size:14px">పంచాంగం</span>'}</h2>
     <div class="panch">${moonSVG(P.t.elong, 88)}
       <dl class="kv">
-        <dt>Vara</dt><dd>${P.vara[0]} <span class="te muted">${P.vara[1]}</span></dd>
-        <dt>Tithi</dt><dd>${P.t.shukla ? 'Shukla' : 'Krishna'} ${P.tname[0]} <span class="te muted">${P.tname[1]}</span></dd>
-        <dt>Nakshatra</dt><dd>${NAK[P.nk.idx][0]} <span class="te muted">${NAK[P.nk.idx][1]}</span></dd>
-        <dt>Moon in</dt><dd>${SIGNS[P.moonSign].v} <span class="te muted">${SIGNS[P.moonSign].te}</span></dd>
-        <dt>Moon</dt><dd>${Math.round(P.t.illum * 100)}% lit · ${P.t.shukla ? 'waxing' : 'waning'}</dd>
+        <dt>${t('vara')}</dt><dd>${both(P.vara)}</dd>
+        <dt>${t('tithi')}</dt><dd>${t(P.t.shukla ? 'shukla' : 'krishna')} ${both(P.tname)}</dd>
+        <dt>${t('nak')}</dt><dd>${both(NAK[P.nk.idx])}</dd>
+        <dt>${t('moonIn')}</dt><dd>${both([SIGNS[P.moonSign].v, SIGNS[P.moonSign].te])}</dd>
+        <dt>${t('moon')}</dt><dd>${Math.round(P.t.illum * 100)}${t('lit')} · ${t(P.t.shukla ? 'waxing' : 'waning')}</dd>
       </dl></div>
-    <p class="small muted" style="margin-top:10px">Calculated for 12:00 local time. Tithi & nakshatra change during the day.</p>
+    <p class="small muted" style="margin-top:10px">${t('panchNote')}</p>
   </div>
-  <div class="card"><h3>Affirmation of the day</h3><div class="affirm">“${R.affirm}”</div></div>
-  <div class="card orbWrap"><h2 style="margin:0">Ask the Stars</h2>
-    <p class="muted small" style="margin:0;text-align:center">Think of a yes / no question, then touch the crystal orb.</p>
-    <input id="orbQ" placeholder="Will my plan work out?" maxlength="80">
-    <button class="orb" id="orb"><span>Touch me</span></button>
+  <div class="card"><h3>${t('affirm')}</h3><div class="affirm">“${R.affirm}”</div></div>
+  <div class="card orbWrap"><h2 style="margin:0">${t('ask')}</h2>
+    <p class="muted small" style="margin:0;text-align:center">${t('askHint')}</p>
+    <input id="orbQ" placeholder="${t('askPh')}" maxlength="80">
+    <button class="orb" id="orb"><span>${t('touch')}</span></button>
   </div>
-  <p class="small muted" style="text-align:center;margin:18px 10px">For guidance & entertainment. Planetary positions are calculated live on your phone (accuracy ≈ 1°).</p>`;
+  <p class="small muted" style="text-align:center;margin:18px 10px">${t('disclaimer')}<br><a href="privacy.html" style="color:var(--muted)">Privacy</a></p>`;
   requestAnimationFrame(() => v.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w + '%'));
   const on = v.querySelector('.signchip.on'); on && on.scrollIntoView({ inline: 'center', block: 'nearest' });
   v.querySelectorAll('.signchip').forEach(b => b.onclick = () => { buzz(); S.viewSign = +b.dataset.s; renderToday(); });
   v.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { buzz(); S.dayOff = +b.dataset.d; renderToday(); });
   v.querySelectorAll('.meter').forEach(m => m.onclick = () => { buzz(); m.classList.toggle('open'); });
   $('#shareBtn').onclick = () => {
-    const txt = `${sign.n} (${sign.te}) — ${date.toDateString()}\n${R.overview}\n♥ Love ${R.scores.love}% · ★ Career ${R.scores.career}% · ◈ Money ${R.scores.money}% · ✚ Health ${R.scores.health}%\n— Nakshatra app`;
-    if (navigator.share) navigator.share({ title: 'My horoscope', text: txt }).catch(() => { });
-    else navigator.clipboard.writeText(txt).then(() => toast('Copied to clipboard ✓'));
+    const cn = k => isTe() ? TE.cats[k].name : CATS[k].name;
+    const txt = `${G2(sign.g)} ${sName(sign)} (${sAlt(sign)}) — ${date.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}\n${R.overview}\n♥ ${cn('love')} ${R.scores.love}% · ★ ${cn('career')} ${R.scores.career}% · ◈ ${cn('money')} ${R.scores.money}% · ✚ ${cn('health')} ${R.scores.health}%\n— Nakshatra: https://hassanb77.github.io/astro/`;
+    if (navigator.share) navigator.share({ title: t('daily'), text: txt }).catch(() => { });
+    else navigator.clipboard.writeText(txt).then(() => toast(t('copied')));
   };
   $('#orb').onclick = () => {
     const o = $('#orb'), sp = o.querySelector('span'); buzz([20, 40, 20]);
     o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); sp.style.opacity = 0;
     const q = ($('#orbQ').value || '') + Date.now();
-    setTimeout(() => { sp.textContent = pick(seeded(q), ORB); sp.style.opacity = 1; sparkle(o); }, 900);
+    setTimeout(() => { sp.textContent = pick(seeded(q), L.orb); sp.style.opacity = 1; sparkle(o); }, 900);
   };
 }
+const G2 = s => s + VS;
 function ringSVG(col) {
   return `<svg viewBox="0 0 86 86"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#f7c96b"/><stop offset="1" stop-color="${col}"/></linearGradient></defs>
   <circle cx="43" cy="43" r="40" fill="none" stroke="url(#rg)" stroke-width="1.5" stroke-dasharray="2 5"/><circle cx="43" cy="43" r="33" fill="rgba(255,255,255,.04)" stroke="rgba(247,201,107,.4)"/>
@@ -253,9 +283,9 @@ function ringSVG(col) {
 }
 function welcomeCard() {
   return `<div class="card" style="text-align:center;padding:30px 20px">
-    <div style="font-size:60px" class="g">✦</div><h2 style="font-size:28px">Welcome, star-seeker</h2>
-    <p class="muted">Enter your birth details to unlock your daily horoscope, Vedic rashi & nakshatra, birth chart and compatibility.</p>
-    <button class="btn gold" onclick="openProfile()" style="margin-top:12px">Begin my journey →</button></div>`;
+    <div style="font-size:60px" class="g">✦</div><h2 style="font-size:28px">${t('welcome')}</h2>
+    <p class="muted">${t('welcomeTxt')}</p>
+    <button class="btn gold" onclick="openProfile()" style="margin-top:12px">${t('begin')}</button></div>`;
 }
 function sparkle(el, chars = ['✦', '✧', '⋆', '★']) {
   const r = el.getBoundingClientRect();
@@ -279,12 +309,12 @@ function wheelSVG(pos, { rot = 0, asc = null, size = 360, id = 'w', hl = null } 
     <circle cx="${c}" cy="${c}" r="${R2}" fill="none" stroke="rgba(247,201,107,.45)"/>`;
   for (let i = 0; i < 12; i++) {
     const [x1, y1] = P(i * 30, R2), [x2, y2] = P(i * 30, R1), [gx, gy] = P(i * 30 + 15, (R1 + R2) / 2);
-    const el = SIGNS[i].el, fill = { Fire: '#f87171', Earth: '#86efac', Air: '#fde68a', Water: '#93c5fd' }[el];
+    const fill = { Fire: '#f87171', Earth: '#86efac', Air: '#fde68a', Water: '#93c5fd' }[SIGNS[i].el];
     const [a1, b1] = P(i * 30, R1), [a2, b2] = P(i * 30 + 30, R1), [a3, b3] = P(i * 30 + 30, R2), [a4, b4] = P(i * 30, R2);
     s += `<path d="M${a1},${b1} A${R1},${R1} 0 0 0 ${a2},${b2} L${a3},${b3} A${R2},${R2} 0 0 1 ${a4},${b4}Z" fill="${fill}" opacity=".07"/>`;
     s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(247,201,107,.45)"/>`;
     s += `<text x="${gx}" y="${gy}" fill="${fill}" font-size="17" text-anchor="middle" dominant-baseline="central" class="g">${SIGNS[i].g}${VS}</text>`;
-    for (let t = 1; t < 6; t++) { const [u1, v1] = P(i * 30 + t * 5, R2), [u2, v2] = P(i * 30 + t * 5, R2 - 4); s += `<line x1="${u1}" y1="${v1}" x2="${u2}" y2="${v2}" stroke="rgba(255,255,255,.25)"/>`; }
+    for (let k = 1; k < 6; k++) { const [u1, v1] = P(i * 30 + k * 5, R2), [u2, v2] = P(i * 30 + k * 5, R2 - 4); s += `<line x1="${u1}" y1="${v1}" x2="${u2}" y2="${v2}" stroke="rgba(255,255,255,.25)"/>`; }
   }
   if (asc != null) {
     for (let h = 0; h < 12; h++) {
@@ -292,10 +322,9 @@ function wheelSVG(pos, { rot = 0, asc = null, size = 360, id = 'w', hl = null } 
       s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,${h % 3 === 0 ? .55 : .14})" ${h % 3 === 0 ? '' : 'stroke-dasharray="3 4"'}/>`;
       s += `<text x="${tx}" y="${ty}" fill="rgba(255,255,255,.4)" font-size="10" text-anchor="middle" dominant-baseline="central">${h + 1}</text>`;
     }
-    const [ax, ay] = P(asc, R1 + 2); s += `<text x="${ax - 4}" y="${ay - 10}" fill="#f7c96b" font-size="10" font-weight="700" text-anchor="end">ASC</text>`;
+    const [ax, ay] = P(asc, R1 + 2); s += `<text x="${ax - 4}" y="${ay - 10}" fill="#f7c96b" font-size="10" font-weight="700" text-anchor="end">${isTe() ? 'లగ్నం' : 'ASC'}</text>`;
   }
   s += `<circle cx="${c}" cy="${c}" r="24" fill="rgba(247,201,107,.1)" stroke="rgba(247,201,107,.5)"/><text x="${c}" y="${c}" text-anchor="middle" dominant-baseline="central" fill="#ffe7a8" font-size="20" class="g">⊕${VS}</text>`;
-  // stack planets
   const sorted = [...pos].sort((a, b) => a.lon - b.lon); let lastL = -99, lvl = 0;
   for (const p of sorted) { lvl = (p.lon - lastL < 9) ? lvl + 1 : 0; lastL = p.lon; p._lvl = lvl % 3; }
   for (const p of pos) {
@@ -312,34 +341,35 @@ function wheelSVG(pos, { rot = 0, asc = null, size = 360, id = 'w', hl = null } 
 
 /* ================= SKY VIEW ================= */
 let skyHL = null, playTimer = null;
+const skyDateStr = d => d.toLocaleString(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 function renderSky() {
   const v = $('#v-sky');
   const date = new Date(Date.now() + S.skyOff * 86400000);
   const pos = positions(jdFromDate(date), isVedic());
-  const moon = pos[1], P = panchang(date);
-  const retros = pos.filter(p => p.retro && !['Rahu', 'Ketu'].includes(p.key)).map(p => p.key);
+  const moon = pos[1], P = panchang(date), ms = SIGNS[signOf(moon.lon)];
+  const retros = pos.filter(p => p.retro && !['Rahu', 'Ketu'].includes(p.key)).map(p => pName(p.key));
+  const summary = isTe()
+    ? `చంద్రుడు <b>${ms.te}</b> రాశిలో (${NAK[P.nk.idx][1]} నక్షత్రం, ${P.nk.pada}వ పాదం), ${Math.round(P.t.illum * 100)}% ప్రకాశంతో ఉన్నాడు. ${retros.length ? `ప్రస్తుతం వక్రంలో: <b>${retros.join(', ')}</b> — తొందరపడకుండా పునఃసమీక్షకు మంచి సమయం.` : 'ఏ గ్రహమూ వక్రంలో లేదు — ముందుకు సాగే స్పష్టమైన కాలం.'}`
+    : `The Moon is in <b>${isVedic() ? ms.v : ms.n}</b> (${NAK[P.nk.idx][0]} nakshatra, pada ${P.nk.pada}), ${Math.round(P.t.illum * 100)}% illuminated. ${retros.length ? `Retrograde now: <b>${retros.join(', ')}</b> — a time to review rather than rush.` : 'No planets are retrograde — a clear, forward-moving sky.'}`;
+  const d = t('days');
   v.innerHTML = `
   <div class="card" style="padding:12px">
-    <div class="row between"><h2 style="margin:0">Live Sky</h2><span class="chip">${isVedic() ? 'Sidereal · Lahiri' : 'Tropical'}</span></div>
+    <div class="row between"><h2 style="margin:0">${t('liveSky')}</h2><span class="chip">${t(isVedic() ? 'sidereal' : 'tropical')}</span></div>
     <div id="wheelBox">${wheelSVG(pos, { id: 'sky', hl: skyHL })}</div>
-    <div style="text-align:center;font-weight:700" id="skyDate">${date.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+    <div style="text-align:center;font-weight:700" id="skyDate">${skyDateStr(date)}</div>
     <input type="range" class="slider" id="skySlider" min="-365" max="365" step="1" value="${S.skyOff}">
     <div class="skyBtns">
-      <button class="btn ghost" data-k="-30">« 30d</button><button class="btn ghost" data-k="-1">‹ 1d</button>
+      <button class="btn ghost" data-k="-30">« 30${d}</button><button class="btn ghost" data-k="-1">‹ 1${d}</button>
       <button class="btn gold" id="playBtn">${S.playing ? '❚❚' : '▶'}</button>
-      <button class="btn ghost" data-k="1">1d ›</button><button class="btn ghost" data-k="0">Now</button>
+      <button class="btn ghost" data-k="1">1${d} ›</button><button class="btn ghost" data-k="0">${t('now')}</button>
     </div>
   </div>
-  <div class="card">
-    <h3>Sky summary</h3>
-    <p>The Moon is in <b>${isVedic() ? SIGNS[signOf(moon.lon)].v : SIGNS[signOf(moon.lon)].n}</b> (${NAK[P.nk.idx][0]} nakshatra, pada ${P.nk.pada}), ${Math.round(P.t.illum * 100)}% illuminated.
-    ${retros.length ? `Retrograde now: <b>${retros.join(', ')}</b> — a time to review rather than rush.` : 'No planets are retrograde — a clear, forward-moving sky.'}</p>
-  </div>
-  <div class="card"><h3>Planets · tap for meaning</h3><div class="plist">${pos.map(p => {
+  <div class="card"><h3>${t('skySum')}</h3><p>${summary}</p></div>
+  <div class="card"><h3>${t('planetsTap')}</h3><div class="plist">${pos.map(p => {
     const sg = SIGNS[signOf(p.lon)], pl = PLANETS[p.key]; const nk = isVedic() ? nakshatra(p.lon) : null;
     return `<button class="prow ${skyHL === p.key ? 'hl' : ''}" data-p="${p.key}"><span class="pg g" style="color:${pl.col}">${pl.g}${VS}</span>
-      <span><b>${p.key}</b> <span class="te muted small">${pl.te}</span>${p.retro && !['Rahu', 'Ketu'].includes(p.key) ? '<span class="retro">R</span>' : ''}<br>
-      <span class="small muted">${G(sg.g)} ${isVedic() ? sg.v : sg.n}${nk ? ' · ' + NAK[nk.idx][0] + ' ' + nk.pada : ''}</span></span>
+      <span><b>${pName(p.key)}</b> <span class="muted small">${isTe() ? p.key : pl.te}</span>${p.retro && !['Rahu', 'Ketu'].includes(p.key) ? '<span class="retro">R</span>' : ''}<br>
+      <span class="small muted">${G(sg.g)} ${sName(sg)}${nk ? ' · ' + nakName(nk.idx) + ' ' + nk.pada : ''}</span></span>
       <span class="deg">${fmtDeg(p.lon)}</span></button>`;
   }).join('')}</div></div>`;
   const sl = $('#skySlider');
@@ -352,13 +382,13 @@ function renderSky() {
 function refreshSkyFast() {
   const date = new Date(Date.now() + S.skyOff * 86400000);
   $('#wheelBox').innerHTML = wheelSVG(positions(jdFromDate(date), isVedic()), { id: 'sky', hl: skyHL });
-  $('#skyDate').textContent = date.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('#skyDate').textContent = skyDateStr(date);
   $('#skySlider').value = S.skyOff;
   $('#wheelBox').querySelectorAll('[data-p]').forEach(el => el.onclick = () => selectPlanet(el.dataset.p));
 }
 function selectPlanet(k) {
   buzz(); skyHL = skyHL === k ? null : k; const pl = PLANETS[k];
-  if (skyHL) toast(`<b class="g" style="color:${pl.col}">${pl.g}${VS}</b> <b>${k}</b> <span class="te">${pl.te}</span><br><span class="muted">${pl.mean}</span>`, 3500);
+  if (skyHL) toast(`<b class="g" style="color:${pl.col}">${pl.g}${VS}</b> <b>${pName(k)}</b> <span class="muted">${isTe() ? k : pl.te}</span><br><span class="muted">${pMean(k)}</span>`, 3500);
   renderSky();
 }
 function startPlay() {
@@ -375,7 +405,7 @@ function compat(a, b) {
   const rng = seeded(`match${Math.min(a, b)}-${Math.max(a, b)}`);
   const j = s => Math.max(30, Math.min(99, Math.round(s + (rng() - .5) * 16)));
   const A = SIGNS[a], B = SIGNS[b];
-  const txt = {
+  const txt = isTe() ? TE.compat[rel](A.te, B.te, TE.el[A.el], TE.el[B.el]) : {
     same: `Two ${A.n}s together — mirror souls! You understand each other instinctively, but you also share the same blind spots. Give each other room to be different.`,
     trine: `A natural, flowing harmony. Both ${A.el} signs, you share values, rhythm and outlook — love feels easy and familiar. Just don't let comfort turn into routine.`,
     sextile: `A friendly, stimulating match. ${A.el} and ${B.el} complement each other well — expect great conversations, shared laughs and an easy-going bond.`,
@@ -393,12 +423,12 @@ function renderMatch() {
   const grid = side => `<div class="pickgrid">${SIGNS.map((s, i) => `<button class="${(side === 'A' ? S.matchA : S.matchB) === i ? 'on' : ''}" data-side="${side}" data-i="${i}" aria-label="${s.n}">${G(s.g)}</button>`).join('')}</div>`;
   const A = SIGNS[S.matchA], B = SIGNS[S.matchB];
   v.innerHTML = `
-  <div class="card"><h2>Love Compatibility</h2>
-    <h3 style="margin-top:8px">You</h3>${grid('A')}
-    <h3 style="margin-top:14px">Partner</h3>${grid('B')}
-    <div class="vs"><div class="side">${G(A.g)}<b>${isVedic() ? A.v : A.n}</b><div class="te muted small">${A.te}</div></div><div class="heart">💞</div>
-      <div class="side">${G(B.g)}<b>${isVedic() ? B.v : B.n}</b><div class="te muted small">${B.te}</div></div></div>
-    <button class="btn" style="width:100%" id="reveal">Reveal our match ✨</button>
+  <div class="card"><h2>${t('loveCompat')}</h2>
+    <h3 style="margin-top:8px">${t('you')}</h3>${grid('A')}
+    <h3 style="margin-top:14px">${t('partner')}</h3>${grid('B')}
+    <div class="vs"><div class="side">${G(A.g)}<b>${sName(A)}</b><div class="muted small">${sAlt(A)}</div></div><div class="heart">💞</div>
+      <div class="side">${G(B.g)}<b>${sName(B)}</b><div class="muted small">${sAlt(B)}</div></div></div>
+    <button class="btn" style="width:100%" id="reveal">${t('reveal')}</button>
   </div><div id="matchRes"></div>`;
   v.querySelectorAll('.pickgrid button').forEach(b => b.onclick = () => { buzz(); S['match' + b.dataset.side] = +b.dataset.i; renderMatch(); });
   $('#reveal').onclick = e => { buzz([15, 30, 15]); showMatch(); sparkle(e.target, ['💖', '✨', '💫', '❤']); };
@@ -409,20 +439,21 @@ function showMatch() {
     <div class="ringBox"><svg viewBox="0 0 170 170" width="170" height="170"><defs><linearGradient id="mrg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#f7c96b"/></linearGradient></defs>
       <circle cx="85" cy="85" r="72" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"/>
       <circle id="mring" cx="85" cy="85" r="72" fill="none" stroke="url(#mrg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 85 85)" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/></svg>
-      <div class="val"><div><span id="mnum">0</span>%<small>${r.overall >= 85 ? 'Soulmates' : r.overall >= 72 ? 'Great match' : r.overall >= 60 ? 'Good potential' : 'Needs work'}</small></div></div></div>
+      <div class="val"><div><span id="mnum">0</span>%<small>${t(r.overall >= 85 ? 'soul' : r.overall >= 72 ? 'great' : r.overall >= 60 ? 'goodPot' : 'needs')}</small></div></div></div>
     <p>${r.txt}</p>
-    <div class="meters" style="margin-top:10px">${[['♥ Love', r.love, '#ec4899'], ['☺ Friendship', r.friend, '#34d399'], ['✉ Communication', r.comm, '#38bdf8'], ['⚓ Trust', r.trust, '#fbbf24']].map(([n, s, c]) => `
+    <div class="meters" style="margin-top:10px">${[[t('cLove'), r.love, '#ec4899'], [t('cFriend'), r.friend, '#34d399'], [t('cComm'), r.comm, '#38bdf8'], [t('cTrust'), r.trust, '#fbbf24']].map(([n, s, c]) => `
       <div class="meter"><div class="top"><span style="color:${c}">${n}</span><span class="pct">${s}%</span></div><div class="bar"><i style="background:${c}" data-w="${s}"></i></div></div>`).join('')}</div>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     $('#mring').style.strokeDashoffset = C * (1 - r.overall / 100);
     document.querySelectorAll('#matchRes .bar i').forEach(b => b.style.width = b.dataset.w + '%');
-    let n = 0; const t = setInterval(() => { n = Math.min(r.overall, n + 2); $('#mnum').textContent = n; if (n >= r.overall) clearInterval(t); }, 25);
+    let n = 0; const tm = setInterval(() => { n = Math.min(r.overall, n + 2); $('#mnum').textContent = n; if (n >= r.overall) clearInterval(tm); }, 25);
   }));
   $('#matchRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ================= CHART VIEW ================= */
+const TE_AB = { Sun: 'సూ', Moon: 'చం', Mercury: 'బు', Venus: 'శు', Mars: 'కు', Jupiter: 'గు', Saturn: 'శ', Rahu: 'రా', Ketu: 'కే' };
 function southIndian(pos, asc) {
   const cells = [[0, 1], [0, 2], [0, 3], [1, 3], [2, 3], [3, 3], [3, 2], [3, 1], [3, 0], [2, 0], [1, 0], [0, 0]];
   const W = 340, s = W / 4, lag = signOf(asc);
@@ -431,14 +462,14 @@ function southIndian(pos, asc) {
     const x = c * s, y = r * s, items = pos.filter(p => signOf(p.lon) === i);
     o += `<rect x="${x + 1}" y="${y + 1}" width="${s - 2}" height="${s - 2}" fill="${i === lag ? 'rgba(247,201,107,.14)' : 'transparent'}" stroke="rgba(247,201,107,.35)"/>`;
     o += `<text x="${x + 6}" y="${y + 14}" font-size="9.5" fill="rgba(255,255,255,.4)" class="te">${SIGNS[i].te}</text>`;
-    if (i === lag) o += `<line x1="${x + s - 22}" y1="${y + 2}" x2="${x + s - 2}" y2="${y + 22}" stroke="#f7c96b" stroke-width="1.5"/><text x="${x + 6}" y="${y + s - 8}" font-size="11" font-weight="800" fill="#f7c96b">Lagna</text>`;
+    if (i === lag) o += `<line x1="${x + s - 22}" y1="${y + 2}" x2="${x + s - 2}" y2="${y + 22}" stroke="#f7c96b" stroke-width="1.5"/><text x="${x + 6}" y="${y + s - 8}" font-size="11" font-weight="800" fill="#f7c96b">${isTe() ? 'లగ్నం' : 'Lagna'}</text>`;
     items.forEach((p, k) => {
       const col = k % 2, row = Math.floor(k / 2);
-      o += `<text x="${x + 10 + col * 38}" y="${y + 34 + row * 17}" font-size="13" font-weight="700" fill="${PLANETS[p.key].col}">${PLANETS[p.key].ab}${p.retro && !['Rahu', 'Ketu'].includes(p.key) ? '<tspan font-size="8" fill="#f87171">R</tspan>' : ''}</text>`;
+      o += `<text x="${x + 10 + col * 38}" y="${y + 34 + row * 17}" font-size="13" font-weight="700" fill="${PLANETS[p.key].col}">${isTe() ? TE_AB[p.key] : PLANETS[p.key].ab}${p.retro && !['Rahu', 'Ketu'].includes(p.key) ? '<tspan font-size="8" fill="#f87171">R</tspan>' : ''}</text>`;
     });
   });
-  o += `<text x="${W / 2}" y="${W / 2 - 10}" text-anchor="middle" font-size="22" fill="#ffe7a8" font-family="Georgia,serif" font-weight="700">Rasi</text>
-    <text x="${W / 2}" y="${W / 2 + 14}" text-anchor="middle" font-size="14" fill="rgba(255,255,255,.55)" class="te">రాశి చక్రం</text></svg>`;
+  o += `<text x="${W / 2}" y="${W / 2 - 10}" text-anchor="middle" font-size="22" fill="#ffe7a8" font-family="Georgia,serif" font-weight="700">${isTe() ? 'రాశి చక్రం' : 'Rasi'}</text>
+    <text x="${W / 2}" y="${W / 2 + 14}" text-anchor="middle" font-size="14" fill="rgba(255,255,255,.55)" class="te">${isTe() ? 'Rasi' : 'రాశి చక్రం'}</text></svg>`;
   return o;
 }
 function renderChart() {
@@ -450,83 +481,108 @@ function renderChart() {
   const pos = n.pos;
   const bd = new Date(p.date + 'T00:00');
   const big = ved
-    ? [['Lagna', lag, 'Ascendant'], ['Rashi', rasi, 'Moon sign'], ['Surya', sunS, 'Sun sign']]
-    : [['Sun', sunS, 'Core self'], ['Moon', rasi, 'Emotions'], ['Rising', lag, 'Outer self']];
-  const main = SIGNS[ved ? rasi : sunS];
+    ? [[t('lagna'), lag, t('asc')], [t('rashi'), rasi, t('moonSign')], [t('surya'), sunS, t('sunSign')]]
+    : [[t('sun'), sunS, t('core')], [t('moon'), rasi, t('emo')], [t('rising'), lag, t('outer')]];
+  const mi = ved ? rasi : sunS, main = SIGNS[mi];
   v.innerHTML = `
   <div class="card"><div class="row between">
-    <div><h2 style="margin:0">${esc(p.name)}</h2><div class="muted small">${bd.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })} · ${p.timeKnown ? p.time : 'time unknown'} · ${esc(n.city[0])}</div></div>
-    <button class="btn ghost" onclick="openProfile()" style="padding:8px 12px">✎ Edit</button></div>
-    ${!p.timeKnown ? '<p class="small" style="color:#fcd34d">Birth time unknown — using 12:00 noon. Lagna and Moon may be inaccurate.</p>' : ''}
+    <div><h2 style="margin:0">${esc(p.name)}</h2><div class="muted small">${bd.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })} · ${p.timeKnown ? p.time : t('timeUnknown')} · ${esc(n.city[0])}</div></div>
+    <button class="btn ghost" onclick="openProfile()" style="padding:8px 12px">${t('edit')}</button></div>
+    ${!p.timeKnown ? `<p class="small" style="color:#fcd34d">${t('noTimeWarn')}</p>` : ''}
   </div>
-  <div class="card"><h3>${ved ? 'Your Vedic essentials' : 'Your Big Three'}</h3>
-    <div class="big3">${big.map(([t, si, sub]) => `<div>${G(SIGNS[si].g)}<b>${ved ? SIGNS[si].v : SIGNS[si].n}</b><div class="te small muted">${SIGNS[si].te}</div><span>${t} · ${sub}</span></div>`).join('')}</div>
+  <div class="card"><h3>${t(ved ? 'vedEss' : 'big3')}</h3>
+    <div class="big3">${big.map(([tt, si, sub]) => `<div>${G(SIGNS[si].g)}<b>${sName(SIGNS[si])}</b><div class="small muted">${sAlt(SIGNS[si])}</div><span>${tt} · ${sub}</span></div>`).join('')}</div>
     <div style="margin-top:12px" class="row wrap">
-      <span class="chip wide">☾ Janma Nakshatra: <b>${NAK[nk.idx][0]}</b> <span class="te">${NAK[nk.idx][1]}</span> · pada ${nk.pada}</span>
-      <span class="chip">Nakshatra lord: ${NAK[nk.idx][2]}</span>
+      <span class="chip wide">☾ ${t('janma')}: <b>${nakName(nk.idx)}</b> <span class="muted">${nakAlt(nk.idx)}</span> · ${isTe() ? nk.pada + 'వ పాదం' : 'pada ' + nk.pada}</span>
+      <span class="chip">${t('nakLord')}: ${pName(NAK[nk.idx][2])}</span>
     </div>
   </div>
   <div class="card">
-    <div class="row between"><h2 style="margin:0">Birth Chart</h2>
-      <div class="seg" id="chartSeg"><span class="pill"></span><button data-c="south">South Indian</button><button data-c="wheel">Wheel</button></div></div>
+    <div class="row between"><h2 style="margin:0">${t('birthChart')}</h2>
+      <div class="seg" id="chartSeg"><span class="pill"></span><button data-c="south">${t('south')}</button><button data-c="wheel">${t('wheel')}</button></div></div>
     <div style="margin-top:12px">${style === 'south' ? southIndian(pos, n.asc) : wheelSVG(pos, { rot: n.asc, asc: n.asc, id: 'natal' })}</div>
-    <p class="small muted" style="text-align:center">${ved ? 'Sidereal (Lahiri ayanamsa ' + ayanamsa(n.jd).toFixed(2) + '°)' : 'Tropical zodiac'} · ${style === 'south' ? 'whole-sign houses' : 'equal houses from Ascendant'}</p>
+    <p class="small muted" style="text-align:center">${ved ? t('ayan') + ayanamsa(n.jd).toFixed(2) + '°)' : t('tropZ')} · ${t(style === 'south' ? 'wsh' : 'eqh')}</p>
   </div>
-  <div class="card"><h3>Planetary positions</h3><table><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>House</th></tr>
+  <div class="card"><h3>${t('positions')}</h3><table><tr><th>${t('thPlanet')}</th><th>${t('thSign')}</th><th>${t('thDeg')}</th><th>${t('thHouse')}</th></tr>
     ${[{ key: 'Lagna', lon: n.asc }, ...pos].map(x => {
       const sg = SIGNS[signOf(x.lon)], pl = PLANETS[x.key];
-      return `<tr><td>${pl ? `<span class="g" style="color:${pl.col}">${pl.g}${VS}</span> ${x.key} <span class="te muted small">${pl.te}</span>` : '<b style="color:#f7c96b">Asc</b> Lagna <span class="te muted small">లగ్నం</span>'}${x.retro && pl && !['Rahu', 'Ketu'].includes(x.key) ? '<span class="retro">R</span>' : ''}</td>
-      <td>${G(sg.g)} ${ved ? sg.v : sg.n}</td><td>${fmtDeg(x.lon)}</td><td>${(signOf(x.lon) - lag + 12) % 12 + 1}</td></tr>`;
+      return `<tr><td>${pl ? `<span class="g" style="color:${pl.col}">${pl.g}${VS}</span> ${pName(x.key)}` : `<b style="color:#f7c96b">${isTe() ? 'లగ్నం' : 'Asc Lagna'}</b>`}${x.retro && pl && !['Rahu', 'Ketu'].includes(x.key) ? '<span class="retro">R</span>' : ''}</td>
+      <td>${G(sg.g)} ${sName(sg)}</td><td>${fmtDeg(x.lon)}</td><td>${(signOf(x.lon) - lag + 12) % 12 + 1}</td></tr>`;
     }).join('')}</table>
-    ${ved ? `<p class="small muted" style="margin-top:10px">Moon nakshatras: ${pos.filter(x => ['Moon', 'Sun', 'Mars'].includes(x.key)).map(x => `${x.key} – ${NAK[nakshatra(x.lon).idx][0]} ${nakshatra(x.lon).pada}`).join(' · ')}</p>` : ''}
+    ${ved ? `<p class="small muted" style="margin-top:10px">${t('nak')}: ${pos.filter(x => ['Moon', 'Sun', 'Mars'].includes(x.key)).map(x => `${pName(x.key)} – ${nakName(nakshatra(x.lon).idx)} ${nakshatra(x.lon).pada}`).join(' · ')}</p>` : ''}
   </div>
-  <div class="card" style="--hero:${main.col}"><h2>${G(main.g)} ${ved ? main.v + ' Rashi' : main.n} personality</h2>
-    <p>${main.about}</p><div class="traits">${main.traits.map(t => `<span class="chip">${t}</span>`).join('')}</div>
-    <div class="kv" style="margin-top:12px"><dt>Element</dt><dd>${main.el}</dd><dt>Quality</dt><dd>${main.q}</dd><dt>Ruler</dt><dd>${main.ruler} <span class="te muted">${PLANETS[main.ruler].te}</span></dd><dt>Western dates</dt><dd>${main.dates}</dd></div>
+  <div class="card" style="--hero:${main.col}"><h2>${G(main.g)} ${sName(main)}${isTe() ? ' రాశి' : ved ? ' Rashi' : ''}${t('personality')}</h2>
+    <p>${sAbout(mi)}</p><div class="traits">${sTraits(mi).map(x => `<span class="chip">${x}</span>`).join('')}</div>
+    <div class="kv" style="margin-top:12px"><dt>${t('element')}</dt><dd>${elName(main.el)}</dd><dt>${t('quality')}</dt><dd>${qName(main.q)}</dd><dt>${t('ruler')}</dt><dd>${pName(main.ruler)}</dd><dt>${t('wDates')}</dt><dd>${main.dates}</dd></div>
   </div>
-  <div class="card"><h3>Settings</h3>
-    <div class="row between"><span>Reset all data</span><button class="btn ghost" id="resetBtn" style="padding:8px 12px">Reset</button></div></div>`;
+  <div class="card"><h3>${t('settings')}</h3>
+    <div class="row between"><span>${t('reset')}</span><button class="btn ghost" id="resetBtn" style="padding:8px 12px">${t('resetBtn')}</button></div></div>`;
   setupSeg($('#chartSeg'), style, val => { S.chartStyle = val; renderChart(); }, 'c');
-  $('#resetBtn').onclick = () => { if (confirm('Delete your saved profile from this phone?')) { localStorage.clear(); location.reload(); } };
+  $('#resetBtn').onclick = () => { if (confirm(t('resetQ'))) { localStorage.clear(); location.reload(); } };
 }
 
 /* ================= PROFILE SHEET ================= */
 function openProfile() {
   const p = S.profile || { name: '', date: '1995-06-15', time: '06:30', timeKnown: true, city: 'Hyderabad' };
   $('#sheet').innerHTML = `
-    <div style="text-align:center"><div class="g" style="font-size:40px;color:var(--gold2)">✦</div><h2 style="font-size:24px">Your birth details</h2>
-    <p class="muted small" style="margin:0">Stored only on this phone.</p></div>
-    <label>Name</label><input id="fName" value="${esc(p.name)}" placeholder="Your name" autocomplete="given-name">
-    <label>Date of birth</label><input id="fDate" type="date" value="${p.date}" max="${new Date().toISOString().slice(0, 10)}">
-    <label>Time of birth</label><input id="fTime" type="time" value="${p.time || '12:00'}" ${p.timeKnown ? '' : 'disabled'}>
-    <label class="check"><input type="checkbox" id="fUnk" ${p.timeKnown ? '' : 'checked'}> I don't know my birth time</label>
-    <label>Place of birth</label><select id="fCity">${CITIES.map(c => `<option ${c[0] === p.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
-    <p class="small muted">Not listed? Choose the nearest city (same time zone).</p>
-    <div class="row" style="margin-top:16px">${S.profile ? '<button class="btn ghost" id="fCancel" style="flex:1">Cancel</button>' : ''}<button class="btn gold" id="fSave" style="flex:2">Save & reveal ✨</button></div>`;
+    <div style="text-align:center"><div class="g" style="font-size:40px;color:var(--gold2)">✦</div><h2 style="font-size:24px">${t('birthDetails')}</h2>
+    <p class="muted small" style="margin:0">${t('storedLocal')}</p>
+    <button class="chip" id="fLang" style="margin-top:10px">🌐 ${isTe() ? 'English' : 'తెలుగు'}</button></div>
+    <label>${t('name')}</label><input id="fName" value="${esc(p.name)}" placeholder="${t('namePh')}" autocomplete="given-name">
+    <label>${t('dob')}</label><input id="fDate" type="date" value="${p.date}" max="${new Date().toISOString().slice(0, 10)}">
+    <label>${t('tob')}</label><input id="fTime" type="time" value="${p.time || '12:00'}" ${p.timeKnown ? '' : 'disabled'}>
+    <label class="check"><input type="checkbox" id="fUnk" ${p.timeKnown ? '' : 'checked'}> ${t('noTime')}</label>
+    <label>${t('pob')}</label><select id="fCity">${CITIES.map(c => `<option ${c[0] === p.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
+    <p class="small muted">${t('nearest')}</p>
+    <div class="row" style="margin-top:16px">${S.profile ? `<button class="btn ghost" id="fCancel" style="flex:1">${t('cancel')}</button>` : ''}<button class="btn gold" id="fSave" style="flex:2">${t('save')}</button></div>`;
   $('#modal').classList.add('on');
+  $('#fLang').onclick = () => {
+    const keep = { name: $('#fName').value, date: $('#fDate').value, time: $('#fTime').value, timeKnown: !$('#fUnk').checked, city: $('#fCity').value };
+    setLang(isTe() ? 'en' : 'te'); const old = S.profile; S.profile = old; openProfileWith(keep);
+  };
   $('#fUnk').onchange = e => $('#fTime').disabled = e.target.checked;
   if ($('#fCancel')) $('#fCancel').onclick = () => $('#modal').classList.remove('on');
   $('#fSave').onclick = () => {
     const name = $('#fName').value.trim(), date = $('#fDate').value;
-    if (!name) return toast('Please enter your name');
-    if (!date) return toast('Please choose your birth date');
+    if (!name) return toast(t('needName'));
+    if (!date) return toast(t('needDate'));
     S.profile = { name, date, time: $('#fTime').value || '12:00', timeKnown: !$('#fUnk').checked, city: $('#fCity').value };
     store.set('profile', S.profile); S.viewSign = null; S.matchA = null;
     $('#modal').classList.remove('on'); buzz([10, 40, 10]);
-    const ms = mySign(); toast(`Your ${isVedic() ? 'Rashi' : 'Sun sign'}: <b>${G(SIGNS[ms].g)} ${isVedic() ? SIGNS[ms].v : SIGNS[ms].n}</b> <span class="te">${SIGNS[ms].te}</span>`);
+    const ms = SIGNS[mySign()]; toast(`${t('yourSignIs')}${isVedic() ? t('rashi') : t('sunSign')}: <b>${G(ms.g)} ${sName(ms)}</b> <span class="muted">${sAlt(ms)}</span>`);
     render();
   };
 }
+function openProfileWith(vals) {
+  const saved = S.profile; S.profile = saved;
+  openProfile();
+  $('#fName').value = vals.name; if (vals.date) $('#fDate').value = vals.date; $('#fTime').value = vals.time;
+  $('#fUnk').checked = !vals.timeKnown; $('#fTime').disabled = !vals.timeKnown; $('#fCity').value = vals.city;
+}
 $('#modal').onclick = e => { if (e.target.id === 'modal' && S.profile) $('#modal').classList.remove('on'); };
 
-/* ================= NAV / MODE ================= */
+/* ================= NAV / MODE / LANGUAGE ================= */
 function setupSeg(seg, value, cb, attr) {
   const btns = [...seg.querySelectorAll('button')], pill = seg.querySelector('.pill');
   const place = () => { const b = btns.find(x => x.dataset[attr] === value) || btns[0]; btns.forEach(x => x.classList.toggle('on', x === b)); pill.style.left = b.offsetLeft + 'px'; pill.style.width = b.offsetWidth + 'px'; };
   btns.forEach(b => b.onclick = () => { if (b.dataset[attr] === value) return; buzz(); value = b.dataset[attr]; place(); cb(value); });
   requestAnimationFrame(place);
+  seg._place = place;
 }
-setupSeg($('#modeSeg'), S.mode, m => { S.mode = m; store.set('mode', m); S.viewSign = null; S.matchA = null; S.chartStyle = null; toast(m === 'vedic' ? 'Vedic mode · sidereal Moon-sign (Rashi)' : 'Western mode · tropical Sun-sign'); render(); }, 'mode');
+function applyStatic() {
+  document.documentElement.lang = isTe() ? 'te' : 'en';
+  document.body.classList.toggle('lang-te', isTe());
+  $('.brand small').textContent = t('brandSub');
+  $('#modeSeg [data-mode="vedic"]').textContent = t('vedic');
+  $('#modeSeg [data-mode="western"]').textContent = t('western');
+  $('#langBtn').textContent = isTe() ? 'EN' : 'తె';
+  const nav = { today: 'navToday', sky: 'navSky', match: 'navMatch', palm: 'navPalm', chart: 'navChart' };
+  $('#nav').querySelectorAll('button').forEach(b => { const svg = b.querySelector('svg').outerHTML; b.innerHTML = svg + t(nav[b.dataset.v]); });
+  const ms = $('#modeSeg'); ms._place && requestAnimationFrame(ms._place);
+}
+function setLang(l) { LANG = l; store.set('lang', l); applyStatic(); render(); }
+setupSeg($('#modeSeg'), S.mode, m => { S.mode = m; store.set('mode', m); S.viewSign = null; S.matchA = null; S.chartStyle = null; toast(t(m === 'vedic' ? 'vedToast' : 'wesToast')); render(); }, 'mode');
+$('#langBtn').onclick = () => { buzz(); setLang(isTe() ? 'en' : 'te'); toast(t('langToast')); };
 $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { buzz(); go(b.dataset.v); });
 function go(view) {
   if (S.playing) stopPlay();
@@ -570,6 +626,7 @@ $('#v-today').addEventListener('touchend', e => {
 })();
 
 /* ================= BOOT ================= */
+applyStatic();
 go((location.hash.slice(1) && $('#v-' + location.hash.slice(1))) ? location.hash.slice(1) : 'today');
 if (!S.profile) setTimeout(openProfile, 600);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });

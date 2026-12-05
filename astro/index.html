@@ -178,6 +178,10 @@ nav button.on svg{transform:translateY(-2px) scale(1.1);filter:drop-shadow(0 0 6
 @keyframes beam{from{top:-60px}to{top:100%}}
 .scanTxt{font-family:var(--serif);font-size:20px;color:var(--gold2);animation:pulse 1.2s infinite}
 nav button{font-size:10.5px}
+.langBtn{width:38px;height:34px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:800;font-size:13px;color:var(--gold2)}
+body.lang-te p,body.lang-te .meter .txt{line-height:1.75}
+body.lang-te nav button{font-size:10px}
+body.lang-te .seg button{padding:6px 9px}
 .skyBtns{display:flex;justify-content:center;gap:6px;margin-top:6px}.skyBtns .btn{padding:10px 11px;font-size:13px;white-space:nowrap}
 .chip.wide{display:block;border-radius:14px;line-height:1.6;padding:8px 12px;width:100%}
 </style>
@@ -187,6 +191,7 @@ nav button{font-size:10.5px}
 
 <header>
   <div class="brand">✦ Nakshatra<small>Your cosmic companion</small></div>
+  <button id="langBtn" class="langBtn" aria-label="Language">తె</button>
   <div class="seg" id="modeSeg"><span class="pill"></span><button data-mode="vedic">Vedic</button><button data-mode="western">Western</button></div>
 </header>
 
@@ -212,6 +217,7 @@ nav button{font-size:10.5px}
 <div class="scan" id="scanModal"></div>
 
 <script src="astro.js"></script>
+<script src="i18n.js"></script>
 <script src="palm.js"></script>
 <script src="app.js"></script>
 </body>

@@ -5,7 +5,7 @@
    Left hand = what you were born with; right hand = what you have built. */
 const PALM = { left: store_get('palm_left'), right: store_get('palm_right'), stream: null, side: null };
 function store_get(k) { try { return JSON.parse(localStorage.getItem('nk_' + k)); } catch (e) { return null; } }
-function store_set(k, v) { try { localStorage.setItem('nk_' + k, JSON.stringify(v)); } catch (e) { toast('Phone storage full — palm photo not saved'); } }
+function store_set(k, v) { try { localStorage.setItem('nk_' + k, JSON.stringify(v)); } catch (e) { toast(t('storageFull')); } }
 
 const PW = 300, PH = 400; // analysis canvas
 /* zones in normalised coords for a RIGHT hand, palm facing camera, fingers up (thumb on the right) */
@@ -109,28 +109,32 @@ function handOutline(side) {
 }
 function renderPalm() {
   const v = document.querySelector('#v-palm');
+  const zName = z => isTe() ? z.te : z.name;
+  const zShort = z => isTe() ? z.te.replace(' రేఖ', '') : z.name.replace(' line', '');
+  const lineTxt = (k, s) => isTe() ? TE.line[k][lvl(s)] : LINE_TXT[k][lvl(s)];
+  const handName = h => isTe() ? TE.el[h] : h;
   const card = side => {
     const r = PALM[side];
     return `<div class="card palmCard">
-      <div class="row between"><h2 style="margin:0">${side === 'left' ? 'Left hand' : 'Right hand'} <span class="te muted" style="font-size:14px">${side === 'left' ? 'ఎడమ చేయి' : 'కుడి చేయి'}</span></h2>
-        ${r ? `<span class="chip">${r.handType} hand</span>` : ''}</div>
-      <p class="small muted" style="margin:2px 0 10px">${side === 'left' ? 'Shows the gifts and nature you were born with.' : 'Shows what you have built and where you are heading.'}</p>
+      <div class="row between"><h2 style="margin:0">${t(side === 'left' ? 'leftHand' : 'rightHand')}</h2>
+        ${r ? `<span class="chip">${handName(r.handType)}${t('hand')}</span>` : ''}</div>
+      <p class="small muted" style="margin:2px 0 10px">${t(side === 'left' ? 'leftDesc' : 'rightDesc')}</p>
       ${r ? `<div class="palmImg"><img src="${r.thumb}" alt=""><img src="${r.overlay}" class="ov" alt="">${palmLinesSVG(side, r.scores)}</div>
-        ${!r.ok ? '<p class="small" style="color:#fcd34d">Hand not clearly detected — try brighter light and a plain background for a better reading.</p>' : ''}
+        ${!r.ok ? `<p class="small" style="color:#fcd34d">${t('notDetected')}</p>` : ''}
         <div class="meters" style="margin-top:12px">${Object.entries(ZONES).map(([k, z]) => `
-          <button class="meter" data-m="${k}"><div class="top"><span style="color:${z.col}">${z.icon} ${z.name.replace(' line', '')}</span><span class="pct">${r.scores[k]}%</span></div>
+          <button class="meter" data-m="${k}"><div class="top"><span style="color:${z.col}">${z.icon} ${zShort(z)}</span><span class="pct">${r.scores[k]}%</span></div>
           <div class="bar"><i style="background:${z.col};width:${r.scores[k]}%"></i></div>
-          <div class="txt"><span class="te">${z.te}</span> — ${LINE_TXT[k][lvl(r.scores[k])]}</div></button>`).join('')}</div>
-        <p class="small" style="margin-top:10px"><b>${r.handType} hand:</b> <span class="muted">${HAND_TYPES[r.handType]}</span></p>` :
-        `<div class="palmEmpty">${handOutline(side)}<span>No scan yet</span></div>`}
-      <div class="row" style="margin-top:12px"><button class="btn" style="flex:2" data-scan="${side}">📷 ${r ? "Rescan" : "Scan " + side + " hand"}</button>
-        <button class="btn ghost" style="flex:1" data-up="${side}">🖼 Photo</button></div>
+          <div class="txt"><b>${zName(z)}</b> — ${lineTxt(k, r.scores[k])}</div></button>`).join('')}</div>
+        <p class="small" style="margin-top:10px"><b>${handName(r.handType)}${t('hand')}:</b> <span class="muted">${isTe() ? TE.hands[r.handType] : HAND_TYPES[r.handType]}</span></p>` :
+        `<div class="palmEmpty">${handOutline(side)}<span>${t('noScan')}</span></div>`}
+      <div class="row" style="margin-top:12px"><button class="btn" style="flex:2" data-scan="${side}">📷 ${r ? t('rescan') : t(side === 'left' ? 'scanL' : 'scanR')}</button>
+        <button class="btn ghost" style="flex:1" data-up="${side}">${t('photo')}</button></div>
     </div>`;
   };
-  v.innerHTML = `<div class="card"><h2>Palm Reading <span class="te muted" style="font-size:14px">హస్త సాముద్రికం</span></h2>
-      <p class="muted small" style="margin:0">Hold your palm open, fingers together and pointing up, in good light. Fit your hand inside the outline and capture. Scan both hands for a full reading.</p></div>
+  v.innerHTML = `<div class="card"><h2>${t('palmTitle')}</h2>
+      <p class="muted small" style="margin:0">${t('palmHow')}</p></div>
     ${card('left')}${card('right')}${compareCard()}
-    <p class="small muted" style="text-align:center;margin:16px 10px">Analysis runs privately on your phone — photos never leave the device. For entertainment.</p>
+    <p class="small muted" style="text-align:center;margin:16px 10px">${t('palmPrivacy')}</p>
     <input type="file" accept="image/*" capture="environment" id="palmFile" hidden>`;
   v.querySelectorAll('[data-scan]').forEach(b => b.onclick = () => { buzz(); openCamera(b.dataset.scan); });
   v.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { buzz(); pickFile(b.dataset.up, false); });
@@ -151,22 +155,23 @@ function palmLinesSVG(side, sc) {
 }
 function compareCard() {
   const L = PALM.left, R = PALM.right;
-  if (!L || !R) return `<div class="card" style="text-align:center"><h3>Both hands</h3><p class="muted small">Scan ${!L && !R ? 'both hands' : !L ? 'your left hand' : 'your right hand'} to unlock the combined reading.</p></div>`;
-  const notes = [];
+  if (!L || !R) return `<div class="card" style="text-align:center"><h3>${t('bothHands')}</h3><p class="muted small">${t(!L && !R ? 'scanBoth' : !L ? 'scanLeftToo' : 'scanRightToo')}</p></div>`;
+  const notes = [], zName = z => isTe() ? z.te : z.name;
   const diff = k => R.scores[k] - L.scores[k];
-  const say = { heart: ['your emotional life has grown richer and more expressive over time', 'you have learned to protect your heart more than you naturally would'],
+  const say = isTe() ? TE.say : { heart: ['your emotional life has grown richer and more expressive over time', 'you have learned to protect your heart more than you naturally would'],
     head: ['you have sharpened your mind well beyond your natural gifts — study and experience have paid off', 'your natural intuition is stronger than you currently use; trust it more'],
     life: ['your vitality has grown — your lifestyle is strengthening you', 'you are spending more energy than you restore; make time to recharge'],
     fate: ['you are actively shaping your destiny — your career direction is getting clearer', 'your inborn sense of purpose is strong — reconnect with your early dreams'] };
-  for (const k of Object.keys(ZONES)) { const dd = diff(k); if (Math.abs(dd) >= 8) notes.push(`<li><b style="color:${ZONES[k].col}">${ZONES[k].name}:</b> ${dd > 0 ? say[k][0] : say[k][1]}.</li>`); }
-  if (!notes.length) notes.push('<li>Your hands are remarkably similar — you are living in tune with your natural potential. What you were born with and who you are now are in harmony.</li>');
-  const strongest = Object.keys(ZONES).sort((a, b) => (R.scores[b] + L.scores[b]) - (R.scores[a] + L.scores[a]))[0];
-  return `<div class="card"><h2>Combined reading</h2>
-    <p>Your strongest line overall is the <b style="color:${ZONES[strongest].col}">${ZONES[strongest].name}</b> (<span class="te">${ZONES[strongest].te}</span>). ${{
-      heart: 'Love and relationships are your greatest strength and teacher.', head: 'Your mind is your superpower — plan, learn and lead with it.',
-      life: 'Your energy and resilience carry you through anything.', fate: 'Purpose drives you — you are meant to build something meaningful.' }[strongest]}</p>
-    <h3 style="margin-top:12px">Born with → Became</h3><ul style="padding-left:18px;line-height:1.6;margin:6px 0">${notes.join('')}</ul>
-    <p class="small muted">Hand types: left ${L.handType}, right ${R.handType}.</p></div>`;
+  for (const k of Object.keys(ZONES)) { const dd = diff(k); if (Math.abs(dd) >= 8) notes.push(`<li><b style="color:${ZONES[k].col}">${zName(ZONES[k])}:</b> ${dd > 0 ? say[k][0] : say[k][1]}.</li>`); }
+  if (!notes.length) notes.push(`<li>${isTe() ? TE.same : 'Your hands are remarkably similar — you are living in tune with your natural potential. What you were born with and who you are now are in harmony.'}</li>`);
+  const st = Object.keys(ZONES).sort((a, b) => (R.scores[b] + L.scores[b]) - (R.scores[a] + L.scores[a]))[0];
+  const stTxt = isTe() ? TE.strongest[st] : { heart: 'Love and relationships are your greatest strength and teacher.', head: 'Your mind is your superpower — plan, learn and lead with it.',
+    life: 'Your energy and resilience carry you through anything.', fate: 'Purpose drives you — you are meant to build something meaningful.' }[st];
+  const hn = h => isTe() ? TE.el[h] : h;
+  return `<div class="card"><h2>${t('combined')}</h2>
+    <p>${t('strongest')}<b style="color:${ZONES[st].col}">${zName(ZONES[st])}</b>${isTe() ? '.' : ` (<span class="te">${ZONES[st].te}</span>).`} ${stTxt}</p>
+    <h3 style="margin-top:12px">${t('bornBecame')}</h3><ul style="padding-left:18px;line-height:1.7;margin:6px 0">${notes.join('')}</ul>
+    <p class="small muted">${t('handTypes')}${hn(L.handType)}${t('rightW')}${hn(R.handType)}.</p></div>`;
 }
 
 /* camera */
@@ -174,7 +179,7 @@ async function openCamera(side) {
   PALM.side = side;
   const m = document.querySelector('#camModal');
   m.innerHTML = `<video id="camV" playsinline autoplay muted></video>${handOutline(side)}
-    <div class="camTop"><b>${side === 'left' ? 'Left' : 'Right'} hand</b><span>Palm open · fingers up · good light</span></div>
+    <div class="camTop"><b>${t(side === 'left' ? 'leftHand' : 'rightHand')}</b><span>${t('camTip')}</span></div>
     <div class="camBar"><button class="btn ghost" id="camX">✕</button><button class="shutter" id="camShot" aria-label="Capture"></button><button class="btn ghost" id="camUp">🖼</button></div>`;
   m.classList.add('on');
   document.querySelector('#camX').onclick = closeCamera;
@@ -190,7 +195,7 @@ async function openCamera(side) {
       c.getContext('2d').drawImage(vid, 0, 0); closeCamera(); processImage(c, side);
     };
   } catch (e) {
-    closeCamera(); toast('Camera not available here — opening photo picker'); pickFile(side, true);
+    closeCamera(); toast(t('noCam')); pickFile(side, true);
   }
 }
 function closeCamera() { if (PALM.stream) PALM.stream.getTracks().forEach(t => t.stop()); PALM.stream = null; document.querySelector('#camModal').classList.remove('on'); }
@@ -209,17 +214,17 @@ function processImage(img, side) {
   const ar = img.width / img.height; let sw, sh, sx, sy; if (ar > .75) { sh = img.height; sw = sh * .75; sx = (img.width - sw) / 2; sy = 0; } else { sw = img.width; sh = sw / .75; sx = 0; sy = (img.height - sh) / 2; }
   cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, 300, 400);
   m.innerHTML = `<div class="scanBox"><img src="${cv.toDataURL('image/jpeg', .8)}"><div class="beam"></div><div class="grid"></div></div>
-    <div class="scanTxt" id="scanTxt">Detecting hand…</div>`;
+    <div class="scanTxt" id="scanTxt">${t('steps')[0]}</div>`;
   m.classList.add('on');
-  const steps = ['Detecting hand…', 'Mapping palm creases…', 'Tracing heart & head lines…', 'Reading life & fate lines…', 'Consulting the stars…'];
+  const steps = t('steps');
   let i = 0; const t = setInterval(() => { i++; if (i < steps.length) document.querySelector('#scanTxt').textContent = steps[i]; }, 600);
   setTimeout(() => {
     let res; try { res = analyzeImage(img, side); } catch (e) { res = null; }
     setTimeout(() => {
       clearInterval(t); m.classList.remove('on');
-      if (!res) return toast('Could not read that image — try another photo');
+      if (!res) return toast(t('badImg'));
       PALM[side] = res; store_set('palm_' + side, res); buzz([10, 40, 10]);
-      toast(res.ok ? `${side === 'left' ? 'Left' : 'Right'} palm read ✓` : 'Reading done — hand was hard to see, try brighter light');
+      toast(res.ok ? t(side === 'left' ? 'leftRead' : 'rightRead') : t('hardSee'));
       renderPalm();
       setTimeout(() => { const c = document.querySelectorAll('.palmCard')[side === 'left' ? 0 : 1]; c && c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
     }, Math.max(0, 3000 - 300));
