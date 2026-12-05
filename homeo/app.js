@@ -124,7 +124,7 @@ const HOME_TILES = ['fever', 'cold', 'cough', 'headache', 'acidity', 'diarrhea',
 let st;
 function fresh() {
   st = { id: Date.now(), step: 'patient', patient: null, complaints: [], tags: {}, asked: new Set(), qn: 0, dur: null, curQ: null,
-    msgs: [], mode: aiOn() ? 'ai' : 'offline', saved: false };
+    msgs: [], mode: aiOn() ? 'ai' : 'offline', saved: false, pid: null, caseId: null, prev: '', fuStatus: null, caseTouched: false };
 }
 function aiURL() { const dev = LS.get('hm_aiDev', ''); return (location.hostname === 'localhost' && dev) || AI_URL; }
 function aiOn() { return !!(aiURL() && LS.get('hm_ai', false)); }
@@ -238,6 +238,7 @@ function renderHome() {
   $('#hStartT').textContent = tr(U.hStart); $('#hHisT').textContent = tr(U.history); $('#hPriv').textContent = tr(U.privacy);
   $('#tiles').innerHTML = HOME_TILES.map(c => `<button class="tile" data-c="${c}"><span>${COMPLAINT_ICON[c]}</span>${esc(tr(tagML(c)).split(' / ')[0])}</button>`).join('');
   $('#tiles').querySelectorAll('.tile').forEach(b => b.onclick = () => start(null, { complaint: b.dataset.c }));
+  renderPeople();
 }
 function render() {
   document.documentElement.lang = lang;
@@ -299,18 +300,46 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function botSay(ml, extra) { typing(true); await wait(450 + Math.random() * 350); typing(false); bot(ml, extra); }
 
 /* ───────────── consultation flow (offline engine) ───────────── */
+function beginFor(p) {
+  fresh(); st.pid = p.id; st.patient = groupOf(p); st.caseId = 'c' + st.id; chips = null; showHome(false); render();
+}
 async function start(note, opts = {}) {
-  fresh(); chips = null; showHome(false); render();
+  const p = People.active();
+  if (!p) return openPerson(null, () => start(note, opts));
+  beginFor(p);
   if (note) bot(note, { note: 1 });
-  await botSay(U.greet);
-  setChips(U.patients.map(([ml, v]) => ({ ml, v })), async ([it]) => {
-    st.patient = it.v; me(it.ml);
-    if (it.v === 'infant') await botSay(U.infantWarn);
-    if (it.v === 'preg') await botSay(U.pregWarn);
-    const c = opts.complaint;
-    if (c && st.mode === 'ai') return sendAI(tr(tagML(c)));
-    if (c) { addTag(c); me(tagML(c)); return askRed(); }
-    askComplaint();
+  await botSay([0, 1, 2].map(i => fmt(PU.hello[i], { name: p.name, info: infoML(p)[i] || '—' })));
+  const k = knownML(p);
+  if (k) await botSay([0, 1, 2].map(i => fmt(PU.known[i], { k: k[i] })));
+  if (st.patient === 'infant') await botSay(U.infantWarn);
+  if (st.patient === 'preg') await botSay(U.pregWarn);
+  const cs = recentCases(p);
+  if (opts.complaint) { const c = cs.find(x => (x.comp || []).includes(opts.complaint)); return c ? continueCase(c) : beginNew(opts.complaint); }
+  if (!cs.length) return beginNew();
+  await botSay(PU.sameQ);
+  setChips(cs.map(c => ({ ml: [0, 1, 2].map(i => (c.title ? c.title[i] : '✨ AI') + ' · ' + dateStr(c.last)), c }))
+    .concat([{ ml: PU.newProb, v: 'new', cls: 'go' }]), ([it]) => { me(it.ml); it.c ? continueCase(it.c) : beginNew(); });
+}
+function beginNew(c) {
+  if (c && st.mode === 'ai') return sendAI(tr(tagML(c)));
+  if (c) { addTag(c); me(tagML(c)); return askRed(); }
+  askComplaint();
+}
+async function continueCase(c) {
+  st.caseId = c.id; st.prev = caseText4AI(c); st.dur = c.dur || null;
+  (c.tags || []).forEach(t => addTag(t));
+  (c.asked || []).forEach(q => st.asked.add(q));
+  const rem = (c.res || []).map(id => REMEDIES.find(r => r.id === id)).filter(Boolean)[0];
+  const title = c.title || ['AI', 'AI', 'AI'];
+  await botSay([0, 1, 2].map(i => fmt(PU.contCase[i], { t: title[i], d: dateStr(c.d), r: rem ? fmt(PU.lastRx[i], { x: remName(rem) }) : '' })));
+  await botSay(PU.howNow);
+  setChips(PU.st.map(([ml, v]) => ({ ml, v })), async ([it]) => {
+    st.fuStatus = it.v; me(it.ml);
+    if (st.mode === 'ai') return sendAI(fmt(PU.fuAI[LI[lang]], { t: tr(title), s: tr(it.ml).replace(/^\S+\s/, '') }), null, true);
+    if (it.v === 'better' || it.v === 'bit') await botSay(PU.better);
+    st.step = 'extra';
+    await botSay(PU.tellNew);
+    setChips([{ ml: U.showRes, v: 'res', cls: 'go' }, { ml: PU.moreQ, v: 'q' }], ([x]) => x.v === 'res' ? showResult() : (st.step = 'q', askNext()));
   });
 }
 async function askComplaint() {
@@ -439,7 +468,7 @@ async function onSend() {
   const inp = $('#inp'), s = inp.value.trim(); if (!s) return;
   inp.value = ''; autosize();
   const flags = redFlags(s);
-  if (st.mode === 'ai' && st.step !== 'patient') {
+  if (st.mode === 'ai') {
     if (flags.length) { me(s); emergency(flags.map(rfML), null); return sendAI(s, null, true); }
     return sendAI(s);
   }
@@ -490,7 +519,7 @@ async function sendAI(text, files, noEcho) {
   typing(true, files && files.length ? U.reading : U.thinking);
   const P = { adult: 'adult', child: 'child 1–12 years', infant: 'infant under 1 year', elder: 'elderly 60+', preg: 'pregnant woman' };
   const body = {
-    app: 'homeo', lang, q: text || '', patient: P[st.patient] || '', today: new Date().toDateString(),
+    app: 'homeo', lang, q: text || '', patient: P[st.patient] || '', profile: profileText(st.pid && People.get(st.pid)), prev: st.prev || '', today: new Date().toDateString(),
     ctx: Object.keys(st.tags).map(t => TAGS[t][0]).join('; ') + (st.dur ? `; duration: ${st.dur}` : ''),
     engine: engineText(), tagList: Object.keys(TAGS).join(','), hist: histForAI(),
     files: (files || []).map(f => ({ mime: f.mime, data: f.data }))
@@ -550,7 +579,7 @@ function readFile(f) {
 async function onFiles(list) {
   const fs = [...list].slice(0, 3); $('#file').value = '';
   if (!fs.length) return;
-  if (inHome()) { fresh(); st.patient = 'adult'; showHome(false); render(); }
+  if (inHome()) { const p = People.active(); if (!p) return openPerson(null, () => onFiles(fs)); beginFor(p); }
   if (st.mode !== 'ai') {
     bot(U.reportOffline);
     return setChips([{ ml: U.turnOnAI, v: 'ai', cls: 'go' }], () => consentAI(() => start(U.aiOnNote)));
@@ -596,15 +625,18 @@ function plainMsgs(msgs) {
 }
 function saveConsult() {
   const H = LS.get('hm_hist', []);
-  const title = st.complaints.map(c => tagML(c)) ;
-  const rec = { id: st.id, d: new Date().toISOString(), title: title.length ? mlJoin(title) : null, msgs: plainMsgs(st.msgs).slice(-60) };
+  const title = st.complaints.map(c => tagML(c));
+  const first = st.msgs.find(m => m.f === 'me' && m.txt), ft = first ? first.txt.slice(0, 40) : null;
+  const rec = { id: st.id, pid: st.pid, d: new Date().toISOString(), title: title.length ? mlJoin(title) : ft ? [ft, ft, ft] : null, msgs: plainMsgs(st.msgs).slice(-60) };
   const i = H.findIndex(h => h.id === st.id); if (i >= 0) H[i] = rec; else H.unshift(rec);
-  LS.set('hm_hist', H.slice(0, 30));
+  LS.set('hm_hist', H.slice(0, 60));
+  try { saveCase(); } catch (e) { }
 }
 function showHistory() {
-  const H = LS.get('hm_hist', []);
+  const p = People.active(), all = LS.get('hm_hist', []);
+  const H = p ? all.filter(h => !h.pid || h.pid === p.id) : all;
   const list = H.length ? H.map((h, i) => `<button class="hi" data-i="${i}"><b>${esc(h.title ? tr(h.title) : '✨ AI')}</b><small>${new Date(h.d).toLocaleString(lang === 'en' ? 'en-IN' : lang + '-IN')}</small></button>`).join('') : `<p>${esc(tr(U.noHistory))}</p>`;
-  const m = modal(tr(U.history), `<div class="hlist">${list}</div>`, [[tr(U.close), null]].concat(H.length ? [[tr(U.del), () => LS.set('hm_hist', [])]] : []));
+  const m = modal(tr(U.history) + (p ? ' · ' + p.name : ''), `<div class="hlist">${list}</div>`, [[tr(U.close), null]].concat(H.length ? [[tr(U.del), () => LS.set('hm_hist', all.filter(h => !H.includes(h)))]] : []));
   m.querySelectorAll('.hi').forEach(b => b.onclick = () => {
     const h = H[+b.dataset.i];
     m.querySelector('.mbody').innerHTML = `<div class="hview">${h.msgs.map(x => `<div class="msg ${x.f === 'me' ? 'me' : 'bot'}${x.res ? ' wide' : ''}">${msgHTML(x)}</div>`).join('')}</div>`;

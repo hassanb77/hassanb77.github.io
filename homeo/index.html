@@ -150,6 +150,18 @@ footer{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filte
 [hidden]{display:none!important}
 @media (max-width:380px){#langs button{padding:5px 6px}.hero h1{font-size:21px}.tools{gap:4px}}
 @media (min-width:700px){#home,#chat{padding-left:calc(50% - 330px);padding-right:calc(50% - 330px)}footer{padding-left:calc(50% - 330px);padding-right:calc(50% - 330px)}}
+.ppl{margin:14px 2px 2px}.pwho{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:0 2px 7px}
+.people{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.people::-webkit-scrollbar{display:none}
+.pchip{flex:none;display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.pchip .pav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font-size:17px}
+.pchip.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--panel))}.pchip.on .pav{background:var(--brand);color:#fff}
+.pchip .ped{margin-left:2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:12px}
+.pchip.add{border-style:dashed;color:var(--brand)}.pchip.add .pav{background:transparent;color:var(--brand);font-weight:700}
+.pform{display:flex;flex-direction:column;gap:10px;text-align:left}.pform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.pform input:not([type=radio]):not([type=checkbox]),.pform select{font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;width:100%;box-sizing:border-box}
+.pform input:focus,.pform select:focus{border-color:var(--brand)}.pform .two{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.pform .seg{display:flex;align-items:center;gap:14px;font-size:14px}.pform .seg span{font-size:12.5px;font-weight:600;color:var(--muted)}.pform .seg label,.pform label.ck{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink);font-weight:500}
+.pform label.ck[hidden]{display:none}.pdel{align-self:flex-start;background:none;border:0;color:var(--em);font:inherit;font-size:13px;cursor:pointer;padding:4px 0}
 </style>
 </head>
 <body>
@@ -171,6 +183,7 @@ footer{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filte
     <p id="hSub">Dr. Mitra takes your case like a homeopath and suggests the right remedy.</p>
     <button class="cta" id="hStart"><span class="ic">🩺</span><span id="hStartT">Start consultation</span><span class="ar">›</span></button>
   </div>
+  <div class="ppl"><div class="pwho" id="pWho">Consulting for</div><div class="people" id="people"></div></div>
   <div class="cards">
     <button class="card" id="hReport"><span class="ic rep">📄</span><b id="hRepT">Read my report</b><small id="hRepS">Upload a lab report PDF or photo</small></button>
     <button class="card" id="hHist"><span class="ic his">🕘</span><b id="hHisT">Past consultations</b><small id="hHisS">See your saved advice</small></button>
@@ -199,6 +212,7 @@ footer{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filte
 </footer>
 <script src="data.js"></script>
 <script src="hi.js"></script>
+<script src="people.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
