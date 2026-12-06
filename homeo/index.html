@@ -162,6 +162,7 @@ footer{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filte
 .pform input:focus,.pform select:focus{border-color:var(--brand)}.pform .two{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
 .pform .seg{display:flex;align-items:center;gap:14px;font-size:14px}.pform .seg span{font-size:12.5px;font-weight:600;color:var(--muted)}.pform .seg label,.pform label.ck{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink);font-weight:500}
 .pform label.ck[hidden]{display:none}.pdel{align-self:flex-start;background:none;border:0;color:var(--em);font:inherit;font-size:13px;cursor:pointer;padding:4px 0}
+.aiHint{margin-top:10px;width:100%;border:1.5px dashed rgba(255,255,255,.6);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13.5px;font-weight:600;border-radius:14px;padding:9px 12px;text-align:left;cursor:pointer;position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -182,6 +183,7 @@ footer{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filte
     <h1 class="h" id="hTitle">How are you feeling today?</h1>
     <p id="hSub">Dr. Mitra takes your case like a homeopath and suggests the right remedy.</p>
     <button class="cta" id="hStart"><span class="ic">🩺</span><span id="hStartT">Start consultation</span><span class="ar">›</span></button>
+    <button class="aiHint" id="hAI" hidden></button>
   </div>
   <div class="ppl"><div class="pwho" id="pWho">Consulting for</div><div class="people" id="people"></div></div>
   <div class="cards">

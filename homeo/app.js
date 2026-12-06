@@ -73,6 +73,12 @@ const U = {
   newC: ['🆕 New consultation', '🆕 కొత్త సంప్రదింపు', '🆕 नया परामर्श'],
   share: ['📤 Share', '📤 షేర్', '📤 शेयर'],
   askAI: ['✨ Ask AI doctor', '✨ AI డాక్టర్‌ని అడుగు', '✨ AI डॉक्टर से पूछें'],
+  offlineQ: ['The offline doctor understands only symptoms, so it can’t answer your own question. ✨ **AI doctor mode** reads anything you type – questions, doubts, reports – and answers in your language.',
+    'ఆఫ్‌లైన్ డాక్టర్ లక్షణాలను మాత్రమే అర్థం చేసుకుంటుంది, మీ సొంత ప్రశ్నలకు జవాబు ఇవ్వలేదు. ✨ **AI డాక్టర్ మోడ్** మీరు టైప్ చేసే ఏ ప్రశ్ననైనా, సందేహాన్నైనా, రిపోర్టునైనా చదివి మీ భాషలో జవాబిస్తుంది.',
+    'ऑफ़लाइन डॉक्टर सिर्फ़ लक्षण समझता है, आपके अपने सवालों का जवाब नहीं दे सकता। ✨ **AI डॉक्टर मोड** आपका कोई भी सवाल, शंका या रिपोर्ट पढ़कर आपकी भाषा में जवाब देता है।'],
+  aiHint: ['✨ Turn on AI doctor – ask anything in your own words', '✨ AI డాక్టర్ ఆన్ చేయండి – మీ మాటల్లో ఏదైనా అడగవచ్చు', '✨ AI डॉक्टर चालू करें – अपने शब्दों में कुछ भी पूछें'],
+  askThisAI: ['✨ Ask the AI doctor this', '✨ దీన్ని AI డాక్టర్‌ని అడుగు', '✨ यह AI डॉक्टर से पूछें'],
+  keepGoing: ['Continue here', 'ఇక్కడే కొనసాగు', 'यहीं जारी रखें'],
   notUnderstood: ['I could not recognise the problem from that. Please choose from the list below or describe it differently.',
     'దాని నుండి సమస్యను గుర్తించలేకపోయాను. కింద జాబితా నుండి ఎంచుకోండి లేదా వేరేలా చెప్పండి.',
     'मैं समस्या पहचान नहीं पाया। नीचे की सूची से चुनें या दूसरे शब्दों में बताएँ।'],
@@ -91,6 +97,11 @@ const U = {
   aiOffNote: ['Offline doctor mode. A new consultation has started.', 'ఆఫ్‌లైన్ డాక్టర్ మోడ్. కొత్త సంప్రదింపు మొదలైంది.', 'ऑफ़लाइन डॉक्टर मोड। नया परामर्श शुरू हुआ।'],
   aiFail: ['The AI doctor is not reachable right now – continuing with the offline doctor.', 'AI డాక్టర్ ప్రస్తుతం అందుబాటులో లేరు – ఆఫ్‌లైన్ డాక్టర్‌తో కొనసాగిస్తున్నాం.', 'AI डॉक्टर अभी उपलब्ध नहीं – ऑफ़लाइन डॉक्टर के साथ जारी।'],
   reportOffline: ['Reading reports needs internet and AI mode ✨. Turn on AI mode to upload a report.', 'రిపోర్టులు చదవడానికి ఇంటర్నెట్, AI మోడ్ ✨ అవసరం. రిపోర్ట్ పంపడానికి AI మోడ్ ఆన్ చేయండి.', 'रिपोर्ट पढ़ने के लिए इंटरनेट और AI मोड ✨ ज़रूरी है। रिपोर्ट भेजने के लिए AI मोड चालू करें।'],
+  aiBusy: ['⏳ The AI doctor is busy right now (free service limit). Your answers are kept – try again in a few seconds, or continue with the offline doctor.',
+    '⏳ AI డాక్టర్ ప్రస్తుతం బిజీగా ఉన్నారు (ఉచిత సేవ పరిమితి). మీ జవాబులు సేవ్ అయ్యాయి – కొన్ని సెకన్ల తర్వాత మళ్ళీ ప్రయత్నించండి, లేదా ఆఫ్‌లైన్ డాక్టర్‌తో కొనసాగండి.',
+    '⏳ AI डॉक्टर अभी व्यस्त हैं (मुफ़्त सेवा की सीमा)। आपके जवाब सुरक्षित हैं – कुछ सेकंड बाद फिर कोशिश करें, या ऑफ़लाइन डॉक्टर के साथ आगे बढ़ें।'],
+  retryAI: ['🔄 Try again', '🔄 మళ్ళీ ప్రయత్నించు', '🔄 फिर कोशिश करें'],
+  goOffline: ['🩺 Continue offline', '🩺 ఆఫ్‌లైన్‌లో కొనసాగు', '🩺 ऑफ़लाइन जारी रखें'],
   turnOnAI: ['✨ Turn on AI', '✨ AI ఆన్ చేయి', '✨ AI चालू करें'],
   tooBig: ['That file is too large (max 10 MB). Please send a smaller PDF or a photo.', 'ఫైల్ చాలా పెద్దది (గరిష్టం 10 MB). చిన్న PDF లేదా ఫోటో పంపండి.', 'फ़ाइल बहुत बड़ी है (अधिकतम 10 MB)। छोटी PDF या फोटो भेजें।'],
   reading: ['Reading your report…', 'మీ రిపోర్ట్ చదువుతున్నాను…', 'आपकी रिपोर्ट पढ़ रहा हूँ…'],
@@ -239,6 +250,7 @@ function renderHome() {
   $('#tiles').innerHTML = HOME_TILES.map(c => `<button class="tile" data-c="${c}"><span>${COMPLAINT_ICON[c]}</span>${esc(tr(tagML(c)).split(' / ')[0])}</button>`).join('');
   $('#tiles').querySelectorAll('.tile').forEach(b => b.onclick = () => start(null, { complaint: b.dataset.c }));
   renderPeople();
+  const hb = $('#hAI'); if (hb) { hb.hidden = !aiURL() || st.mode === 'ai'; hb.textContent = tr(U.aiHint); }
 }
 function render() {
   document.documentElement.lang = lang;
@@ -478,6 +490,17 @@ async function onSend() {
     return emergency(flags.map(rfML), cont || (() => {}));
   }
   const tags = parseText(s).filter(t => TAGS[t]);
+  const isQ = /\?|\b(what|why|how|when|which|can|should|is it|dose|side effect|safe)\b|ఏమిటి|ఎందుకు|ఎలా|ఎప్పుడు|ఎంత|ఏది|వాడవచ్చా|చెప్పండి|ఉందా|కదా|क्या|क्यों|कैसे|कब|कितन|कौन|बताइए|सकते/i.test(s);
+  if (aiURL() && (isQ || !tags.length)) {
+    tags.forEach(t => addTag(t));
+    const back = chips ? (ch => () => { chips = ch; renderChips(); })(chips) : null;
+    await botSay(U.offlineQ);
+    return setChips([{ ml: U.askThisAI, v: 'ai', cls: 'go' }, { ml: U.keepGoing, v: 'stay' }], ([it]) => {
+      if (it.v === 'stay') { chips = null; renderChips(); if (back) return back(); return st.step === 'complaint' || st.step === 'patient' ? askComplaint() : st.step === 'q' ? askNext() : st.step === 'result' ? resultChips() : askExtra(); }
+      const go = () => { st.mode = 'ai'; if (!st.patient) st.patient = 'adult'; render(); sendAI(s, null, true); };
+      LS.get('hm_ai', false) ? go() : consentAI(go);
+    });
+  }
   if (st.step === 'patient') {
     tags.forEach(t => addTag(t));
     if (!st.patient) { st.patient = 'adult'; chips = null; renderChips(); }
@@ -510,7 +533,7 @@ function engineText() {
   return scoreAll().filter(x => x.s > 0).slice(0, 5).map((x, i) =>
     `${i + 1}. ${x.r.n} (score ${x.s.toFixed(1)}; matches: ${x.cov.map(t => TAGS[t][0]).join(', ')}) – ${x.r.k[0]}`).join('\n');
 }
-async function sendAI(text, files, noEcho) {
+async function sendAI(text, files, noEcho, tries = 0) {
   if (aiBusy) return; aiBusy = true;
   chips = null; renderChips();
   if (!noEcho) { if (files && files.length) me(tr(U.reportMsg) + files.map(f => f.name).join(', ') + (text ? '\n' + text : '')); else me(text); }
@@ -526,16 +549,22 @@ async function sendAI(text, files, noEcho) {
   };
   let d = null;
   try {
-    const r = await fetch(aiURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(files && files.length ? 90000 : 60000) });
+    const r = await fetch(aiURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(files && files.length ? 100000 : 75000) });
     d = await r.json();
     if (!r.ok || !d.reply) throw new Error(d.error || 'bad');
   } catch (e) {
     typing(false); aiBusy = false;
     if (d && d.error === 'too_big') { bot(U.tooBig); return aiChips([]); }
-    bot(U.aiFail); st.mode = 'offline'; render();
-    if (files && files.length) bot(U.reportOffline);
-    if (!st.patient) st.patient = 'adult';
-    return st.complaints.length ? (st.dur ? (st.step = 'q', askNext()) : askRed()) : askComplaint();
+    if (navigator.onLine !== false) {
+      // free Gemini tier gives short "busy" bursts: wait and retry once by itself, then let the user choose
+      if (tries < 1) { typing(true, U.thinking); await wait(6000); typing(false); return sendAI(text, files, true, tries + 1); }
+      bot(U.aiBusy, { note: 1 });
+      return setChips([{ ml: U.retryAI, v: 'r', cls: 'go' }, { ml: U.goOffline, v: 'o' }], ([it]) => {
+        if (it.v === 'r') return sendAI(text, files, true, 0);
+        me(U.goOffline); goOfflineNow(files);
+      });
+    }
+    return goOfflineNow(files);
   }
   typing(false); aiBusy = false;
   (d.tags || []).forEach(t => addTag(t));
@@ -543,6 +572,14 @@ async function sendAI(text, files, noEcho) {
   if (d.stage === 'emergency') emergency([], null);
   if (d.stage === 'advice' || d.stage === 'report') saveConsult();
   aiChips(d.options || []);
+}
+function goOfflineNow(files) {
+  bot(U.aiFail); st.mode = 'offline'; render();
+  if (files && files.length) bot(U.reportOffline);
+  if (!st.patient) st.patient = 'adult';
+  // keep what the AI already learned: skip the red-flag/duration steps if the case is under way
+  if (st.complaints.length && Object.keys(st.tags).length > 2) { st.dur = st.dur || 'days'; st.step = 'q'; return askNext(); }
+  return st.complaints.length ? (st.dur ? (st.step = 'q', askNext()) : askRed()) : askComplaint();
 }
 function aiChips(opts) {
   const items = opts.map(o => ({ txt: o }));
@@ -678,6 +715,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#aiBtn').onclick = toggleAI;
   $('#homeBtn').onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); showHome(true); render(); };
   $('#hStart').onclick = () => start();
+  $('#hAI').onclick = () => consentAI(() => { st.mode = 'ai'; render(); });
   $('#hHist').onclick = showHistory;
   $('#hReport').onclick = () => aiOn() ? $('#file').click() : consentAI(() => { st.mode = 'ai'; render(); $('#file').click(); });
   document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
