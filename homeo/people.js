@@ -81,7 +81,7 @@ function knownML(p) {
 function profileText(p) {
   if (!p) return '';
   const g = { adult: 'adult', child: 'child', infant: 'infant under 1 year', elder: 'elderly', preg: 'pregnant woman' }[groupOf(p)];
-  return [`Name: ${p.name}`, `relation to app user: ${p.rel}`, p.age !== '' ? `age: ${p.age}` : '', p.sex ? `sex: ${p.sex === 'f' ? 'female' : 'male'}` : '', `group: ${g}`,
+  return [`relation to app user: ${p.rel}`, p.age !== '' ? `age: ${p.age}` : '', p.sex ? `sex: ${p.sex === 'f' ? 'female' : 'male'}` : '', `group: ${g}`,
     p.chronic ? `long-term illnesses: ${p.chronic}` : '', p.allergy ? `allergies: ${p.allergy}` : '', p.meds ? `current medicines: ${p.meds}` : '', p.nature ? `constitution/nature: ${p.nature}` : ''].filter(Boolean).join('; ');
 }
 function caseText4AI(c) {
