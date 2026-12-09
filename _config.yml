@@ -1,2 +1,2 @@
 include: [".well-known"]
-exclude: [guides_src, build_guides.py, build.ps1, README.md]
+exclude: [guides_src, build_guides.py, build.ps1, README.md, game.html]
