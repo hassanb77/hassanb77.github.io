@@ -276,6 +276,55 @@ footer a{color:var(--muted)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;height:100%}
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+
+/* rating */
+.chip.rt b{color:var(--accent)}
+.rating-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rating-big b{font-family:var(--f-display);font-size:34px;font-weight:800;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.rating-big .delta{font-weight:800;font-size:14px}
+.up{color:var(--good)} .down{color:var(--bad)}
+.spark{width:100%;height:46px;display:block;margin:8px 0 4px}
+.goal{font-size:13.5px;line-height:1.5;margin:6px 0 0}
+.goal b{color:var(--accent)}
+.ovrate{display:flex;align-items:center;justify-content:center;gap:10px;margin:-6px 0 14px;font-weight:700;font-variant-numeric:tabular-nums}
+.ovrate .new{font-family:var(--f-display);font-size:24px;color:var(--accent)}
+.coach{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;
+  background:color-mix(in srgb,var(--bad) 13%,transparent);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent)}
+.coach .btn{flex:none;padding:8px 12px;font-size:13px}
+/* review */
+.arrows{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);pointer-events:none;z-index:25;overflow:visible}
+.review h3{display:flex;align-items:center;justify-content:space-between}
+.review h3 button{border:1px solid var(--border);background:var(--chip);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text)}
+.rv-prog{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin:6px 0}
+.rv-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-hi),var(--accent));transition:width .2s}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acc>div{background:var(--chip);border-radius:12px;padding:10px;text-align:center}
+.acc .pct{font-family:var(--f-display);font-size:28px;font-weight:800;line-height:1.1}
+.acc small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.acc .cnt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.gr{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px;color:#fff;white-space:nowrap}
+.g-best{background:#1b9e5a}.g-excellent{background:#46a86b}.g-good{background:#7aa35a}.g-inaccuracy{background:#d8a128}.g-mistake{background:#e07a2c}.g-blunder{background:#d43c3c}.g-book{background:#8a6d4c}
+.evgraph{width:100%;height:76px;display:block;margin:10px 0 4px;border-radius:10px;cursor:pointer;background:var(--chip)}
+.rv-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.rv-nav button{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 0;font-size:16px;font-weight:800}
+.rv-nav button:disabled{opacity:.35}
+.rv-move{margin-top:10px;background:var(--chip);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55;min-height:64px}
+.rv-move .hd{display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:4px}
+.rv-move .best{color:var(--good);font-weight:800}
+.tips{margin:10px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
+.tips li{margin:6px 0}
+.rv-links{display:flex;gap:8px;margin-top:10px}
+.rv-links .btn{flex:1;padding:9px 10px;font-size:13px}
+.mrow span[data-ply]{cursor:pointer;border-radius:5px;padding:0 3px}
+.mrow span.rvcur{outline:2px solid var(--accent)}
+.mk{font-size:11px;font-weight:800;margin-left:3px}
+.mk.inaccuracy{color:#d8a128}.mk.mistake{color:#e07a2c}.mk.blunder{color:#d43c3c}.mk.best{color:#1b9e5a}
+.coachrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--chip);font-size:13.5px}
+.coachrow b{display:block}
+.coachrow small{color:var(--muted)}
+.tgl{width:46px;height:28px;border-radius:99px;border:0;background:var(--border);position:relative;flex:none;transition:background .2s}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.tgl.on{background:var(--good)} .tgl.on::after{left:21px}
 </style>
 
 <div class="app">
@@ -293,6 +342,7 @@ footer a{color:var(--muted)}
       <div class="board-wrap" id="boardWrap" data-board="teal">
         <div class="board" id="board" role="grid" aria-label="Chess board"></div>
         <div class="promo" id="promo" hidden></div>
+        <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
       </div>
       <div class="pcard" id="cardBottom"></div>
     </section>
@@ -300,6 +350,20 @@ footer a{color:var(--muted)}
     <aside class="side">
       <div class="status" id="status" aria-live="polite"></div>
       <p class="tiny pzinfo" id="pzInfo" hidden></p>
+      <div class="coach" id="coach" hidden></div>
+      <div class="panel review" id="reviewPanel" hidden>
+        <h3><span>📊 Game review</span><button id="rvExit">✕ Exit review</button></h3>
+        <div id="rvBusy"><p class="tiny" id="rvBusyTxt" style="margin:0">Analysing your game…</p><div class="rv-prog"><i id="rvBar"></i></div></div>
+        <div id="rvBody" hidden>
+          <div class="acc" id="rvAcc"></div>
+          <svg class="evgraph" id="rvGraph" viewBox="0 0 300 76" preserveAspectRatio="none" aria-label="Evaluation graph. Tap to jump to a move."></svg>
+          <div class="rv-nav"><button id="rvFirst" aria-label="First move">⏮</button><button id="rvPrev" aria-label="Previous move">◀</button><button id="rvNext" aria-label="Next move">▶</button><button id="rvLast" aria-label="Last move">⏭</button></div>
+          <div class="rv-move" id="rvMove"></div>
+          <h3 style="margin-top:14px">How to improve</h3>
+          <ol class="tips" id="rvTips"></ol>
+          <div class="rv-links"><button class="btn" id="rvPuzzle">🧩 Daily puzzle</button><a class="btn" href="guides/">📖 Guides</a></div>
+        </div>
+      </div>
       <div class="controls">
         <button class="cbtn" id="bUndo" aria-label="Undo move"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
         <button class="cbtn" id="bHint" aria-label="Show a hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>Hint</button>
@@ -308,7 +372,13 @@ footer a{color:var(--muted)}
         <button class="cbtn" id="bResign" aria-label="Resign"><svg viewBox="0 0 24 24"><path d="M5 22V4M5 4h12l-2 4 2 4H5"/></svg><span id="resignLbl">Resign</span></button>
         <button class="cbtn" id="bNew" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New game</button>
       </div>
-      <div class="panel"><h3>Moves</h3><div class="moves" id="moves"></div></div>
+      <div class="panel"><h3>Moves</h3><div class="moves" id="moves"></div><button class="btn primary wide" id="bReview" style="margin-top:10px" hidden>📊 Review this game</button></div>
+      <div class="panel" id="ratingPanel">
+        <h3>Your rating</h3>
+        <div class="rating-big"><b id="rtNum">800</b><span class="delta" id="rtDelta"></span><span class="tiny" id="rtGames"></span></div>
+        <svg class="spark" id="rtSpark" viewBox="0 0 200 46" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <p class="goal" id="rtGoal"></p>
+      </div>
       <div class="panel" id="lbPanel" hidden>
         <h3>Top players this week</h3>
         <ol class="lb mini" id="lbMini"><li><span class="nm" style="grid-column:1/-1;color:var(--muted);font-weight:500">Loading…</span></li></ol>
@@ -354,6 +424,7 @@ footer a{color:var(--muted)}
         <button data-c="r" class="on">Random</button>
         <button data-c="b"><span class="g">♚&#xFE0E;</span>Black</button>
       </div>
+      <div class="coachrow"><span><b>🎓 Coach tips</b><small>Warns you after a move that loses material</small></span><button class="tgl" id="coachTgl" aria-label="Coach tips" aria-pressed="false"></button></div>
     </div>
     <p class="tiny" id="pvpNote" hidden>Two players share this device. The board stays put; take turns.</p>
     <div id="onOpts" hidden>
@@ -386,7 +457,9 @@ footer a{color:var(--muted)}
     <div class="big-emoji" id="ovEmoji"></div>
     <h2 id="ovTitle"></h2>
     <p id="ovText"></p>
+    <div class="ovrate" id="ovRate" hidden></div>
     <div class="ovlb" id="ovLb" hidden></div>
+    <button class="btn primary wide" id="ovReview" style="margin:0 0 8px">📊 Review game: see your mistakes</button>
     <div class="ov-actions">
       <button class="btn primary" id="ovShare">Share result</button>
       <button class="btn" id="ovRematch">Rematch</button>
@@ -631,7 +704,7 @@ function bestMove(s,maxDepth,timeMs,noise){
   deadline=Date.now()+timeMs;stopped=false;nodes=0;
   const ms=legalMoves(s);if(!ms.length)return null;
   orderMoves(ms);
-  let best=ms[0];
+  let best=ms[0],fin=-INF;
   for(let d=1;d<=maxDepth;d++){
     let alpha=-INF,bestD=null,bestSc=-INF;
     for(const m of ms){
@@ -644,11 +717,12 @@ function bestMove(s,maxDepth,timeMs,noise){
       if(!noise&&sc>alpha)alpha=sc;
     }
     if(stopped&&d>1)break;
-    if(bestD)best=bestD;
+    if(bestD){best=bestD;fin=bestSc;}
     if(stopped)break;
     ms.sort((a,b)=>b._s-a._s);
     if(bestSc>MATE-1000)break;
   }
+  bestMove.lastScore=fin>-INF?fin:(s.turn==='w'?1:-1)*evaluate(s.board);
   return best;
 }
 function san(s,m,legal){
@@ -765,6 +839,7 @@ function renderBoard(anim){
   }
   boardEl.innerHTML=h;
   if(anim)animate(anim);
+  drawArrows(G.reviewing?rvArrows():G.hint?[{from:G.hint.from,to:G.hint.to,c:'#3aa0ff'}]:[]);
 }
 function slide(from,to){
   const el=boardEl.querySelector(`.pc[data-sq="${to}"]`);if(!el)return;
@@ -783,7 +858,7 @@ function cardHTML(color){
   const lv=LEVELS[G.level],ai=G.mode==='ai';
   const isBot=ai&&color!==G.human;
   let name=ai?(isBot?lv.name:'You'):(color==='w'?'White':'Black');
-  let sub=ai?(isBot?`${lv.tag} bot`:`Playing ${color==='w'?'White':'Black'}`):'Pass and play';
+  let sub=ai?(isBot?`${lv.tag} bot · ${BOT_ELO[G.level]}`:`Playing ${color==='w'?'White':'Black'} · ${rating.r}`):'Pass and play';
   if(G.mode==='puzzle'&&P){
     if(color===G.human){name='You';sub=`Playing ${color==='w'?'White':'Black'}`;}
     else return `<div class="avatar">🧩</div><div class="pinfo"><div class="pname">Puzzle</div><div class="psub">Rated ${P.rating}${P.theme&&THEME_NAMES[P.theme]?' · '+THEME_NAMES[P.theme]:''}</div></div>`;
@@ -791,8 +866,8 @@ function cardHTML(color){
   if(G.mode==='online'){
     const me=color===G.human,r=G.room;
     name=esc(me?`${myName()} (you)`:(r?r.oppName:'Friend'));
-    sub=me?`Playing ${color==='w'?'White':'Black'}`:
-      (r&&r.oppOnline?'<span class="online-dot">●</span> Online':'<span class="offline-dot">○</span> '+(r&&r.oppEver?'Offline':'Not joined yet'));
+    sub=me?`Playing ${color==='w'?'White':'Black'} · ${rating.r}`:
+      (r&&r.oppOnline?'<span class="online-dot">●</span> Online':'<span class="offline-dot">○</span> '+(r&&r.oppEver?'Offline':'Not joined yet'))+(r&&r.oppRating?' · '+r.oppRating:'');
   }
   const av=isBot?`<div class="avatar">${lv.emoji}</div>`:
     `<div class="avatar glyph">${color==='w'?'♔':'♚'}${VS}</div>`;
@@ -839,8 +914,10 @@ function renderSide(){
   if(!G.moves.length)mv.innerHTML='<div class="empty">No moves yet. White starts.</div>';
   else{let h='';for(let i=0;i<G.moves.length;i+=2){
       const last=G.moves.length-1;
-      h+=`<div class="mrow"><span class="n">${i/2+1}.</span><span class="${i===last?'cur':''}">${G.moves[i]}</span><span class="${i+1===last?'cur':''}">${G.moves[i+1]||''}</span></div>`;}
-    mv.innerHTML=h;mv.scrollTop=mv.scrollHeight;}
+      h+=`<div class="mrow"><span class="n">${i/2+1}.</span>${moveCell(i,last)}${moveCell(i+1,last)}</div>`;}
+    mv.innerHTML=h;
+    const cur=G.reviewing&&mv.querySelector('.rvcur');
+    if(cur)cur.scrollIntoView({block:'nearest'});else if(!G.reviewing)mv.scrollTop=mv.scrollHeight;}
   // controls
   $('#bUndo').disabled=G.thinking||!G.history.length||G.mode==='online'||G.mode==='puzzle';
   $('#bHint').disabled=!canHumanMove()||G.mode==='online';
@@ -851,7 +928,9 @@ function renderSide(){
   $('#soundLbl').textContent=settings.sound?'Sound':'Muted';
   $('#waves').style.display=settings.sound?'':'none';
   // stats
-  $('#stats').innerHTML=`<span class="chip w">Wins <b>${stats.w}</b></span><span class="chip l">Losses <b>${stats.l}</b></span><span class="chip">Draws <b>${stats.d}</b></span>${stats.streak>1?`<span class="chip">🔥 Streak <b>${stats.streak}</b></span>`:''}${streakNow()>0?`<span class="chip">🧩 <b>${streakNow()}</b> day${streakNow()===1?'':'s'}</span>`:''}`;
+  renderRating();
+  $('#bReview').hidden=!G.over||G.reviewing||G.mode==='puzzle'||G.moves.length<2;
+  $('#stats').innerHTML=`<span class="chip rt">⭐ Rating <b>${rating.r}</b></span><span class="chip w">Wins <b>${stats.w}</b></span><span class="chip l">Losses <b>${stats.l}</b></span><span class="chip">Draws <b>${stats.d}</b></span>${stats.streak>1?`<span class="chip">🔥 Streak <b>${stats.streak}</b></span>`:''}${streakNow()>0?`<span class="chip">🧩 <b>${streakNow()}</b> day${streakNow()===1?'':'s'}</span>`:''}`;
 }
 function render(anim){renderBoard(anim);renderSide();}
 
@@ -875,6 +954,7 @@ function commit(m,anim,silent){
   if(G.mode==='puzzle'&&P&&G.state.turn===G.human&&!pzCheck(m))return;
   const ply=G.moves.length;
   const mine=G.mode==='online'&&G.room&&G.state.turn===G.human;
+  if(G.state.turn===G.human||G.mode==='pvp')$('#coach').hidden=true;
   const sanStr=san(G.state,m,G.all);
   G.history.push({state:G.state,lastMove:G.lastMove});
   G.moves.push(sanStr);
@@ -904,6 +984,7 @@ function maybeAI(){
   const id=G.gameId,lv=LEVELS[G.level];
   setTimeout(()=>{
     if(id!==G.gameId)return;
+    if(settings.coach!==false)coachCheck();
     const m=bestMove(G.state,lv.depth,lv.time,lv.noise);
     G.thinking=false;
     if(m&&id===G.gameId)commit(m,true);else renderSide();
@@ -972,14 +1053,14 @@ boardEl.addEventListener('pointercancel',e=>endDrag(e,true));
 
 /* ---------- controls ---------- */
 $('#bUndo').onclick=()=>{
-  if(G.thinking||!G.history.length||G.mode==='online')return;
+  if(G.reviewing||G.thinking||!G.history.length||G.mode==='online')return;
   let n=1;
   if(G.mode==='ai'&&G.state.turn===G.human)n=2;
   if(G.history.length<n)return;
   G.assisted=true;
   for(let i=0;i<n;i++){const h=G.history.pop();G.state=h.state;G.lastMove=h.lastMove;G.moves.pop();}
   G.over=null;G.selected=-1;G.legal=[];G.hint=null;G.all=legalMoves(G.state);
-  $('#over').hidden=true;
+  $('#over').hidden=true;$('#coach').hidden=true;
   render();maybeAI();
 };
 $('#bHint').onclick=()=>{
@@ -1037,6 +1118,11 @@ function finishGame(){
     else if(sm.kind==='loss'){stats.l++;stats.streak=0;}else stats.d++;
     save('stats',stats);
   }
+  const rt=rateAfterGame(),ov=$('#ovRate');
+  ov.hidden=!rt;
+  if(rt)ov.innerHTML=rt.d===undefined?`<span class="tiny" style="margin:0">${rt.why}</span>`:
+    `<span>Rating ${rt.old} →</span><span class="new">${rt.now}</span><span class="${rt.d>0?'up':rt.d<0?'down':''}">${rt.d>0?'+':''}${rt.d}</span>`;
+  $('#ovReview').hidden=G.mode==='puzzle'||G.moves.length<2;
   setTimeout(()=>{
     if(sm.kind==='win'){sfx.win();confetti();}else if(sm.kind==='loss')sfx.lose();else sfx.draw();
     $('#ovEmoji').textContent=sm.emoji;$('#ovTitle').textContent=sm.title;$('#ovText').textContent=sm.text;
@@ -1047,7 +1133,8 @@ function finishGame(){
 function resetBoard(){
   G.state=startState();G.history=[];G.moves=[];G.all=legalMoves(G.state);
   G.selected=-1;G.legal=[];G.lastMove=null;G.over=null;G.thinking=false;G.hint=null;G.promo=null;G.started=true;G.assisted=false;
-  $('#promo').hidden=true;$('#over').hidden=true;
+  $('#promo').hidden=true;$('#over').hidden=true;$('#coach').hidden=true;
+  G.reviewing=false;G.rv=null;$('#reviewPanel').hidden=true;
 }
 function newGame(){
   leaveRoom();
@@ -1063,7 +1150,7 @@ function newGame(){
 
 /* ---------- setup modal ---------- */
 function renderSetup(){
-  $('#bots').innerHTML=LEVELS.map((l,i)=>`<button class="bot ${settings.level===i?'on':''}" data-l="${i}"><span class="e">${l.emoji}</span><span><b>${l.name}</b><small>${l.tag} · ${l.blurb}</small><div class="stars">${'★'.repeat(l.stars)}${'☆'.repeat(4-l.stars)}</div></span></button>`).join('');
+  $('#bots').innerHTML=LEVELS.map((l,i)=>`<button class="bot ${settings.level===i?'on':''}" data-l="${i}"><span class="e">${l.emoji}</span><span><b>${l.name}</b><small>${l.tag} · ${BOT_ELO[i]} · ${l.blurb}</small><div class="stars">${'★'.repeat(l.stars)}${'☆'.repeat(4-l.stars)}</div></span></button>`).join('');
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===settings.mode));
   document.querySelectorAll('#colorSeg button').forEach(b=>b.classList.toggle('on',b.dataset.c===settings.color));
   document.querySelectorAll('#onColorSeg button').forEach(b=>b.classList.toggle('on',b.dataset.c===(settings.onColor||'r')));
@@ -1176,7 +1263,7 @@ async function createRoom(){
     for(let i=0;i<6;i++){code=genCode();const s=await db.ref('rooms/'+code+'/meta').once('value');if(!s.exists())break;}
     const pref=settings.onColor||'r';
     const color=pref==='r'?(Math.random()<.5?'w':'b'):pref;
-    await db.ref('rooms/'+code+'/meta').set({host:PID,hostName:myName(),hostColor:color,created:firebase.database.ServerValue.TIMESTAMP});
+    await db.ref('rooms/'+code+'/meta').set({host:PID,hostName:myName(),hostRating:rating.r,hostColor:color,created:firebase.database.ServerValue.TIMESTAMP});
     enterRoom(code,color,true);
   }catch(e){onErr('Could not create a game. Check your internet and try again.');}
   $('#createBtn').disabled=false;
@@ -1195,6 +1282,7 @@ async function joinRoom(raw){
     const tx=await mref.child('guest').transaction(g=>(g==null||g===PID)?PID:undefined);
     if(!tx.committed){onErr('That game already has two players. Ask your friend for a new code.');return false;}
     await mref.child('guestName').set(myName());
+    mref.child('guestRating').set(rating.r).catch(()=>{});
     enterRoom(code,other(m.hostColor),false);
     return true;
   }catch(e){onErr('Could not join. Check your internet and try again.');return false;}
@@ -1221,6 +1309,7 @@ function enterRoom(code,color,isHost){
     const m=s.val()||{};
     room.oppName=String((isHost?m.guestName:m.hostName)||'Friend').slice(0,16);
     if(m.guest)room.oppEver=true;
+    const orr=Math.round(+(isHost?m.guestRating:m.hostRating));if(orr>=100&&orr<=3500)room.oppRating=orr;
     if(m.result&&!G.over){G.over={type:m.result.type,winner:m.result.winner};render();finishGame();}
     if(m.next&&!room.followed){room.followed=true;toast('Rematch! Colours swapped.');joinRoom(m.next);return;}
     renderSide();
@@ -1251,7 +1340,7 @@ async function onlineRematch(){
   const r=G.room;if(!r)return;
   const color=other(r.color),code=genCode();
   try{
-    await db.ref('rooms/'+code+'/meta').set({host:PID,hostName:myName(),hostColor:color,guest:null,created:firebase.database.ServerValue.TIMESTAMP});
+    await db.ref('rooms/'+code+'/meta').set({host:PID,hostName:myName(),hostRating:rating.r,hostColor:color,guest:null,created:firebase.database.ServerValue.TIMESTAMP});
     r.followed=true;
     const tx=await r.ref.child('meta/next').transaction(n=>n?undefined:code);
     if(tx.committed)enterRoom(code,color,true);
@@ -1451,6 +1540,267 @@ async function updatePzBanner(){
 }
 $('#pzOpen').onclick=()=>startPuzzle(true);
 $('#pzBanner').onclick=()=>startPuzzle(true);
+
+/* ---------- rating (Elo) ---------- */
+const BOT_ELO=[400,900,1400,1900];
+const rating=Object.assign({r:800,n:0,hist:[800],peak:800,last:0},load('rating',{}));
+function rankName(r){return r<600?'Beginner':r<900?'Novice':r<1200?'Intermediate':r<1500?'Club player':r<1800?'Advanced':r<2100?'Expert':'Master';}
+function rateGame(oppR,score){
+  const old=rating.r,k=rating.n<10?48:rating.n<30?32:20;
+  const exp=1/(1+Math.pow(10,(oppR-old)/400));
+  rating.r=Math.max(100,Math.round(old+k*(score-exp)));
+  rating.n++;rating.last=rating.r-old;rating.peak=Math.max(rating.peak,rating.r);
+  rating.hist.push(rating.r);if(rating.hist.length>40)rating.hist=rating.hist.slice(-40);
+  save('rating',rating);
+  return {old,now:rating.r,d:rating.r-old};
+}
+function rateAfterGame(){
+  const o=G.over;
+  if(!o||o.rated||(G.mode!=='ai'&&G.mode!=='online'))return null;
+  o.rated=true;
+  if(G.assisted)return {why:'Rating unchanged: Undo or Hint was used.'};
+  if(G.moves.length<4)return {why:'Rating unchanged: the game was too short.'};
+  const score=!o.winner?.5:o.winner===G.human?1:0;
+  if(G.mode==='ai')return rateGame(BOT_ELO[G.level],score);
+  if(G.room&&G.room.oppRating)return rateGame(G.room.oppRating,score);
+  return null;
+}
+function renderRating(){
+  $('#rtNum').textContent=rating.r;
+  const dl=$('#rtDelta');
+  dl.textContent=rating.n?(rating.last>0?'▲ +'+rating.last:rating.last<0?'▼ '+Math.abs(rating.last):'±0'):'';
+  dl.className='delta '+(rating.last>0?'up':rating.last<0?'down':'');
+  $('#rtGames').textContent=`${rankName(rating.r)} · ${rating.n} rated game${rating.n===1?'':'s'}`;
+  const h=rating.hist.length>1?rating.hist:[rating.r,rating.r];
+  const lo=Math.min(...h)-15,hi=Math.max(...h)+15;
+  const pts=h.map((v,i)=>`${(i/(h.length-1)*200).toFixed(1)},${(43-(v-lo)/(hi-lo)*40).toFixed(1)}`).join(' ');
+  $('#rtSpark').innerHTML=`<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const next=BOT_ELO.findIndex(e=>e>rating.r);
+  $('#rtGoal').innerHTML=rating.n===0?`Win, lose or draw against a bot (without Undo or Hint) to start your rating. Bot ratings: ${LEVELS.map((l,i)=>`${l.name} ${BOT_ELO[i]}`).join(' · ')}.`
+    :next<0?`You are rated above every bot. Peak <b>${rating.peak}</b>. Can you beat Atlas with Black?`
+    :`Next goal: beat <b>${LEVELS[next].emoji} ${LEVELS[next].name}</b> (${BOT_ELO[next]}). Peak <b>${rating.peak}</b>.`;
+}
+
+/* ---------- analysis helpers ---------- */
+const PNAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+function searchScore(s,depth,ms){ // score for the side to move, plus its best move
+  if(!legalMoves(s).length)return {sc:inCheck(s)?-MATE:0,m:null};
+  const m=bestMove(s,depth,ms,0);return {sc:bestMove.lastScore,m};
+}
+const isMate=sc=>Math.abs(sc)>MATE-1000;
+const clampCp=sc=>Math.max(-2500,Math.min(2500,sc));
+const winPct=sc=>50+50*(2/(1+Math.exp(-0.00368208*clampCp(sc)))-1);
+function fmtEval(sc){ // sc from White's side
+  if(isMate(sc)){const n=Math.ceil((MATE-Math.abs(sc))/2);return n<=0?'#':(sc>0?'+M':'-M')+n;}
+  const v=sc/100;return (v>0?'+':'')+v.toFixed(1);
+}
+function grade(drop,isBest,wpAfter){
+  if(isBest)return 'best';
+  if(drop<2)return 'excellent';
+  if(drop<6||(wpAfter>=92&&drop<15))return 'good';
+  if(drop<12)return 'inaccuracy';
+  if(drop<20)return 'mistake';
+  return 'blunder';
+}
+const GRADES={best:{l:'Best',i:'★'},excellent:{l:'Excellent',i:'!'},good:{l:'Good',i:'✓'},inaccuracy:{l:'Inaccuracy',i:'?!'},mistake:{l:'Mistake',i:'?'},blunder:{l:'Blunder',i:'??'}};
+const badge=g=>`<span class="gr g-${g}">${GRADES[g].i} ${GRADES[g].l}</span>`;
+
+/* ---------- coach (live warnings vs bots) ---------- */
+function coachCheck(){
+  if(G.mode!=='ai'||G.history.length<1||!G.lastMove)return;
+  const prev=G.history[G.history.length-1].state;
+  if(prev.turn!==G.human)return;
+  const b=searchScore(prev,3,300),a=searchScore(G.state,3,300);
+  const before=winPct(b.sc),after=winPct(-a.sc),drop=before-after;
+  if(drop<14||after>85)return;
+  const bot=LEVELS[G.level].name,r=a.m;
+  let why;
+  if(r&&isMate(a.sc)&&a.sc>0)why=`That move allows checkmate! ${bot} can start it with <b>${san(G.state,r,legalMoves(G.state))}</b>.`;
+  else if(r&&r.cap)why=`${bot} can now win your ${PNAME[r.cap.toLowerCase()]} on ${sqName(r.to)} with <b>${san(G.state,r,legalMoves(G.state))}</b>.`;
+  else if(b.m&&b.m.cap)why=`You missed a chance to win a ${PNAME[b.m.cap.toLowerCase()]}.`;
+  else why='That move gives away your advantage.';
+  const c=$('#coach');
+  c.innerHTML=`<span style="font-size:22px">🎓</span><span style="flex:1"><b>Coach:</b> ${why}</span><button class="btn" id="coachUndo">Undo</button>`;
+  c.hidden=false;
+  $('#coachUndo').onclick=()=>{c.hidden=true;$('#bUndo').click();};
+  sfx.check&&sfx.check();
+}
+function renderCoachTgl(){const t=$('#coachTgl'),on=settings.coach!==false;t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);}
+$('#coachTgl').onclick=()=>{settings.coach=settings.coach===false;save('settings',settings);renderCoachTgl();};
+renderCoachTgl();
+
+/* ---------- arrows ---------- */
+function drawArrows(list){
+  $('#arrows').innerHTML=list.map(a=>{
+    const [r1,c1]=disp(a.from),[r2,c2]=disp(a.to);
+    const x1=c1+.5,y1=r1+.5,x2=c2+.5,y2=r2+.5,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+    const hx=x2-ux*.42,hy=y2-uy*.42,hw=.27,tx=x2-ux*.08,ty=y2-uy*.08;
+    return `<g opacity=".8"><line x1="${x1+ux*.2}" y1="${y1+uy*.2}" x2="${hx}" y2="${hy}" stroke="${a.c}" stroke-width=".17" stroke-linecap="round"/>`+
+      `<polygon fill="${a.c}" points="${tx},${ty} ${hx-uy*hw},${hy+ux*hw} ${hx+uy*hw},${hy-ux*hw}"/></g>`;
+  }).join('');
+}
+
+/* ---------- game review ---------- */
+function moveCell(i,last){
+  const s=G.moves[i];if(s===undefined)return '<span></span>';
+  const rv=G.reviewing&&G.rv,d=rv&&rv.data&&rv.data[i];
+  const mk=d&&d.g!=='good'&&d.g!=='excellent'?`<span class="mk ${d.g}">${GRADES[d.g].i}</span>`:'';
+  const cls=rv?(rv.i===i+1?'rvcur':''):(i===last?'cur':'');
+  return `<span class="${cls}" data-ply="${i}">${s}${mk}</span>`;
+}
+function startReview(){
+  if(!G.over||G.mode==='puzzle'||G.moves.length<2||G.reviewing)return;
+  $('#over').hidden=true;$('#coach').hidden=true;
+  const key=G.gameId+':'+G.moves.length;
+  if(!G.rv||G.rv.key!==key){
+    const pos=G.history.map(h=>h.state).concat([G.state]);
+    const mv=G.history.map((h,i)=>i+1<G.history.length?G.history[i+1].lastMove:G.lastMove);
+    G.rv={key,pos,mv,ev:[],best:[],data:null,i:pos.length-1,final:{state:G.state,lastMove:G.lastMove,all:G.all}};
+  }
+  G.reviewing=true;
+  $('#reviewPanel').hidden=false;
+  if(G.rv.data)rvReady();else{$('#rvBusy').hidden=false;$('#rvBody').hidden=true;analyse(G.rv);}
+  rvShow(G.rv.i);
+  $('#reviewPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function exitReview(){
+  const rv=G.rv;if(!G.reviewing||!rv)return;
+  G.reviewing=false;G.state=rv.final.state;G.lastMove=rv.final.lastMove;G.all=rv.final.all;
+  $('#reviewPanel').hidden=true;render();
+}
+function analyse(rv){
+  const n=rv.pos.length;let i=rv.ev.length;
+  const step=()=>{
+    if(G.rv!==rv)return;
+    if(i>=n){rv.data=scoreMoves(rv);if(G.reviewing)rvReady();return;}
+    const r=searchScore(rv.pos[i],4,230);rv.ev[i]=r.sc;rv.best[i]=r.m;i++;
+    $('#rvBar').style.width=(i/n*100).toFixed(1)+'%';
+    $('#rvBusyTxt').textContent=`Analysing your game… ${Math.round(i/n*100)}%`;
+    setTimeout(step,0);
+  };
+  step();
+}
+function scoreMoves(rv){
+  const out=[];
+  for(let k=0;k<rv.mv.length;k++){
+    const s=rv.pos[k],m=rv.mv[k],bm=rv.best[k];
+    const before=rv.ev[k],after=-rv.ev[k+1];
+    const wb=winPct(before),wa=winPct(after),drop=Math.max(0,wb-wa);
+    const isBest=!!bm&&uci(bm)===uci(m);
+    const g=grade(drop,isBest,wa);
+    const acc=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*drop)-3.1669));
+    out.push({g,acc,drop,side:s.turn,before,after});
+  }
+  return out;
+}
+function sideName(c){
+  if(G.mode==='ai')return c===G.human?'You':LEVELS[G.level].name;
+  if(G.mode==='online')return c===G.human?'You':(G.room?G.room.oppName:'Friend');
+  return c==='w'?'White':'Black';
+}
+function rvReady(){
+  const rv=G.rv;$('#rvBusy').hidden=true;$('#rvBody').hidden=false;
+  // accuracy boxes
+  $('#rvAcc').innerHTML=['w','b'].map(c=>{
+    const ms=rv.data.filter(d=>d.side===c);
+    const acc=ms.length?Math.round(ms.reduce((a,d)=>a+d.acc,0)/ms.length):100;
+    const PL={blunder:['blunder','blunders'],mistake:['mistake','mistakes'],inaccuracy:['inaccuracy','inaccuracies']};
+    const cnt=['blunder','mistake','inaccuracy'].map(g=>{const n=ms.filter(d=>d.g===g).length;return n?`<span class="gr g-${g}">${n} ${PL[g][n>1?1:0]}</span>`:''}).join('');
+    const best=ms.filter(d=>d.g==='best').length;
+    return `<div><small>${c==='w'?'♔':'♚'} ${esc(sideName(c))}</small><div class="pct" style="color:${acc>=80?'var(--good)':acc>=60?'var(--accent)':'var(--bad)'}">${acc}%</div><small>accuracy · ${best} best move${best===1?'':'s'}</small><div class="cnt">${cnt||'<span class="gr g-best">No mistakes</span>'}</div></div>`;
+  }).join('');
+  $('#rvTips').innerHTML=buildTips(rv).map(t=>`<li>${t}</li>`).join('');
+  rvShow(rv.i);
+}
+function rvGraph(){
+  const rv=G.rv,n=rv.pos.length;
+  if(!rv.data){$('#rvGraph').innerHTML='';return;}
+  const X=i=>(i/(n-1)*300).toFixed(1),Y=sc=>(76*(1-winPct(sc)/100)).toFixed(1);
+  const wsc=i=>rv.pos[i].turn==='w'?rv.ev[i]:-rv.ev[i];
+  let p=`0,76 `;for(let i=0;i<n;i++)p+=`${X(i)},${Y(wsc(i))} `;p+=`300,76`;
+  let dots='';
+  rv.data.forEach((d,k)=>{if(d.g==='blunder'||d.g==='mistake')dots+=`<circle cx="${X(k+1)}" cy="${Y(wsc(k+1))}" r="3.2" fill="${d.g==='blunder'?'#d43c3c':'#e07a2c'}" vector-effect="non-scaling-stroke"/>`;});
+  $('#rvGraph').innerHTML=`<rect width="300" height="76" fill="#3a3d44"/><polygon points="${p}" fill="#f3efe6"/>`+
+    `<line x1="0" y1="38" x2="300" y2="38" stroke="#8a8f99" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`+
+    `<line x1="${X(rv.i)}" y1="0" x2="${X(rv.i)}" y2="76" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}`;
+}
+function rvShow(i){
+  const rv=G.rv;if(!rv)return;
+  i=Math.max(0,Math.min(rv.pos.length-1,i));rv.i=i;
+  G.state=rv.pos[i];G.lastMove=i>0?rv.mv[i-1]:null;G.all=[];G.hint=null;G.selected=-1;G.legal=[];
+  render();rvGraph();
+  $('#rvFirst').disabled=$('#rvPrev').disabled=i===0;$('#rvNext').disabled=$('#rvLast').disabled=i===rv.pos.length-1;
+  const box=$('#rvMove');
+  if(i===0){box.innerHTML='Starting position. Tap ▶ to step through the game, or tap the graph or a move.';return;}
+  const k=i-1,num=`${Math.floor(k/2)+1}${k%2?'…':'.'}`,sanStr=G.moves[k];
+  if(!rv.data){box.innerHTML=`<div class="hd">${num} ${sanStr}</div><span class="tiny">Analysing…</span>`;return;}
+  const d=rv.data[k];
+  box.innerHTML=`<div class="hd">${num} ${sanStr} ${badge(d.g)}<span class="tiny" style="margin-left:auto">Eval ${fmtEval(rv.pos[i].turn==='w'?rv.ev[i]:-rv.ev[i])}</span></div>${explain(rv,k)}`;
+}
+function rvArrows(){
+  const rv=G.rv;if(!rv||rv.i===0)return [];
+  const k=rv.i-1,m=rv.mv[k],bm=rv.best[k],d=rv.data&&rv.data[k];
+  const col={best:'#1b9e5a',excellent:'#46a86b',good:'#7aa35a',inaccuracy:'#d8a128',mistake:'#e07a2c',blunder:'#d43c3c'};
+  const out=[];
+  if(d&&bm&&uci(bm)!==uci(m)&&(d.g==='inaccuracy'||d.g==='mistake'||d.g==='blunder'))out.push({from:bm.from,to:bm.to,c:'#1b9e5a'});
+  if(d)out.push({from:m.from,to:m.to,c:col[d.g]});
+  return out;
+}
+function explain(rv,k){
+  const d=rv.data[k],s=rv.pos[k],m=rv.mv[k],bm=rv.best[k],ns=rv.pos[k+1],reply=rv.best[k+1];
+  const opp=sideName(other(s.turn)),me=sideName(s.turn);
+  const bestSan=bm?san(s,bm,legalMoves(s)):'';
+  const replySan=reply?san(ns,reply,legalMoves(ns)):'';
+  if(!legalMoves(ns).length&&inCheck(ns))return 'Checkmate! 🎉';
+  if(d.g==='best')return isMate(d.before)&&d.before>0?'The best move, heading for checkmate.':'The best move in this position. 👏';
+  if(d.g==='excellent')return 'Excellent. Almost as strong as the top engine move'+(bestSan?` (${bestSan})`:'')+'.';
+  if(d.g==='good')return 'A solid move.'+(bestSan?` The engine slightly preferred <b class="best">${bestSan}</b>.`:'');
+  let why='';
+  if(reply&&isMate(rv.ev[k+1])&&rv.ev[k+1]>0)why=`It allows checkmate: ${esc(opp)} can start it with <b>${replySan}</b>.`;
+  else if(reply&&reply.cap&&VAL[reply.cap.toLowerCase()]>=300)why=`It lets ${esc(opp)} win your ${PNAME[reply.cap.toLowerCase()]} with <b>${replySan}</b>.`;
+  else if(bm&&bm.cap&&!m.cap)why=`It misses the chance to take the ${PNAME[bm.cap.toLowerCase()]} on ${sqName(bm.to)}.`;
+  else if(reply)why=`${esc(opp)} gets a strong reply: <b>${replySan}</b>.`;
+  const bestTxt=bm?` Better was <b class="best">${bestSan}</b>${isMate(d.before)&&d.before>0?', which leads to checkmate':bm.cap?`, winning the ${PNAME[bm.cap.toLowerCase()]}`:''} (green arrow).`:'';
+  return `${why}${bestTxt}`;
+}
+function buildTips(rv){
+  const mine=G.mode==='pvp'?null:G.human;
+  const ks=rv.data.map((d,k)=>k).filter(k=>!mine||rv.data[k].side===mine);
+  const bad=ks.filter(k=>['mistake','blunder'].includes(rv.data[k].g));
+  const ref=k=>`<b>${Math.floor(k/2)+1}${k%2?'…':'.'} ${G.moves[k]}</b>`;
+  const tips=[];
+  const allowMate=bad.filter(k=>isMate(rv.ev[k+1])&&rv.ev[k+1]>0);
+  if(allowMate.length)tips.push(`<b>Watch for checkmate threats.</b> After ${ref(allowMate[0])} your opponent could checkmate. Before each move, look at every check your opponent could give next.`);
+  const hung=bad.filter(k=>{const r=rv.best[k+1];return r&&r.cap&&VAL[r.cap.toLowerCase()]>=300;});
+  if(hung.length)tips.push(`<b>Protect your pieces.</b> ${hung.length===1?'Once':hung.length+' times'} a piece was left to be captured (like ${ref(hung[0])}). Before every move ask: “What can my opponent take next?”`);
+  const missed=ks.filter(k=>{const bm=rv.best[k],d=rv.data[k];return bm&&bm.cap&&!rv.mv[k].cap&&d.drop>=6;});
+  if(missed.length)tips.push(`<b>Look for free pieces.</b> You missed ${missed.length===1?'a chance':missed.length+' chances'} to win material (like ${ref(missed[0])}). Always check <i>Checks, Captures, Threats</i> first.`);
+  const mates=ks.filter(k=>{const d=rv.data[k];return isMate(d.before)&&d.before>0&&d.g!=='best'&&!isMate(d.after);});
+  if(mates.length)tips.push(`<b>You missed a checkmate</b> at ${ref(mates[0])}. Solve the daily puzzle to train mating patterns.`);
+  const open=ks.filter(k=>k<20),oa=open.length?open.reduce((a,k)=>a+rv.data[k].acc,0)/open.length:100;
+  if(oa<75)tips.push('<b>Opening:</b> bring out knights and bishops, control the centre with pawns, and castle early. Don’t move the same piece twice without a reason.');
+  const late=ks.filter(k=>{let npm=0;for(const p of rv.pos[k].board)if(p&&!'pPkK'.includes(p))npm+=VAL[p.toLowerCase()];return npm<=1400;});
+  if(late.length>=4&&late.reduce((a,k)=>a+rv.data[k].acc,0)/late.length<75)tips.push('<b>Endgame:</b> bring your king to the centre, push passed pawns, and put rooks behind them.');
+  if(!tips.length&&bad.length)tips.push(`<b>Slow down on key moves.</b> ${bad.length} move${bad.length>1?'s':''} (like ${ref(bad[0])}) lost a lot. Tap them to see the better move in green.`);
+  if(!tips.length){
+    const acc=ks.length?ks.reduce((a,k)=>a+rv.data[k].acc,0)/ks.length:100;
+    if(G.mode==='ai'&&G.level<3&&acc>=75)tips.push(`<b>Great game!</b> Very few mistakes. You are ready for a stronger bot: ${LEVELS[G.level+1].emoji} ${LEVELS[G.level+1].name} (${BOT_ELO[G.level+1]}).`);
+    else tips.push('<b>Good, clean game.</b> Keep playing rated games and solve the daily puzzle to keep improving.');
+  }
+  if(G.mode==='ai'&&settings.coach===false&&bad.length>=2)tips.push('Turn on <b>🎓 Coach tips</b> in New game to get a warning right after a mistake.');
+  return tips.slice(0,4);
+}
+$('#bReview').onclick=startReview;
+$('#ovReview').onclick=startReview;
+$('#rvExit').onclick=exitReview;
+$('#rvFirst').onclick=()=>rvShow(0);
+$('#rvPrev').onclick=()=>rvShow(G.rv.i-1);
+$('#rvNext').onclick=()=>rvShow(G.rv.i+1);
+$('#rvLast').onclick=()=>rvShow(G.rv.pos.length-1);
+$('#rvPuzzle').onclick=()=>{exitReview();startPuzzle(true);};
+$('#rvGraph').addEventListener('click',e=>{if(!G.rv)return;const r=e.currentTarget.getBoundingClientRect();rvShow(Math.round((e.clientX-r.left)/r.width*(G.rv.pos.length-1)));});
+$('#moves').addEventListener('click',e=>{const sp=e.target.closest('[data-ply]');if(!sp||!G.over||G.mode==='puzzle')return;if(!G.reviewing)startReview();if(G.reviewing)rvShow(+sp.dataset.ply+1);});
+document.addEventListener('keydown',e=>{if(!G.reviewing||e.target.closest('input'))return;if(e.key==='ArrowLeft'){rvShow(G.rv.i-1);e.preventDefault();}else if(e.key==='ArrowRight'){rvShow(G.rv.i+1);e.preventDefault();}});
 
 /* ---------- ads (Google AdSense) ---------- */
 function setupAds(){
