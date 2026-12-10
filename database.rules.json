@@ -82,6 +82,19 @@
         }
       }
     },
+    "elo": {
+      ".read": true,
+      ".indexOn": ["r"],
+      "$id": {
+        ".write": "newData.exists() && $id.length >= 12 && $id.length <= 40",
+        ".validate": "newData.hasChildren(['n', 'r', 'g', 't']) && newData.child('t').val() === now && newData.child('r').val() >= 100 && newData.child('r').val() <= 3500 && ((!data.exists() && newData.child('g').val() >= 1 && newData.child('r').val() <= 1000) || (data.exists() && newData.child('n').val() === data.child('n').val() && newData.child('g').val() === data.child('g').val() + 1 && newData.child('r').val() - data.child('r').val() >= -48 && newData.child('r').val() - data.child('r').val() <= 48 && now - data.child('t').val() >= 15000))",
+        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+        "r": { ".validate": "newData.isNumber()" },
+        "g": { ".validate": "newData.isNumber()" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
     "lb": {
       "$board": {
         ".read": "$board === 'all' || $board.beginsWith('w')",
