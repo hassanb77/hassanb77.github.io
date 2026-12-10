@@ -1466,7 +1466,7 @@ $('#lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 if(LB_OK){
   $('#lbOpen').hidden=false;$('#lbPanel').hidden=false;$('#rtBoard').hidden=false;
   $('#rtBoard').onclick=()=>{lbView='elo';openLeaderboard();};
-  if(rating.n)syncElo(true); // ratings earned before the board existed
+  setTimeout(()=>{if(rating.n)syncElo(true);},0); // ratings earned before the board existed (rating is defined further down)
   refreshMini();setInterval(refreshMini,60000);
 }
 
