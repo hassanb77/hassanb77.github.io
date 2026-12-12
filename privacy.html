@@ -39,11 +39,12 @@ footer{color:var(--muted);font-size:13px;margin-top:36px}
   <p>You can delete this at any time by clearing your browser's site data for this website.</p>
 
   <h2>Online games and the leaderboard</h2>
-  <p>When you play a friend online or earn leaderboard points, the game stores the following in Google Firebase Realtime Database, a service run by Google:</p>
+  <p>When you play online or earn leaderboard points, the game stores the following in Google Firebase Realtime Database, a service run by Google:</p>
   <ul>
-    <li>for online games: the game code, the names you and your friend typed, the moves, and whether each player is connected;</li>
+    <li>for online games: the game code, the names the two players typed, their ratings, the moves, and whether each player is connected;</li>
     <li>for the leaderboard: your random player ID, the name you typed, your points and wins, and the time of your last scored win.</li>
   </ul>
+  <p><b>Finding an opponent:</b> while you search with “Play now”, your name, rating and random player ID are visible to other visitors so someone can join you. They are removed when the search ends. The matched player sees your name and rating, so use a nickname, not your full name. Voice chat is not available in these games.</p>
   <p><b>Voice chat in online games (Royal Chess and Ashta Chamma):</b> voice is off until you tap “Join voice”, and your browser asks before using your microphone. Your voice goes directly between the players' browsers (WebRTC), or through an encrypted relay server when a direct connection is not possible. It is not recorded or stored. To connect the call, short technical messages (network addresses) pass through Firebase and are deleted once used.</p>
   <p>Names and scores on the leaderboard are public. Please don't use your full real name or anything private as your player name. We don't ask for your email, phone number or password to play.</p>
 

@@ -30,12 +30,31 @@
             ".validate": "newData.hasChildren(['f', 'fs', 'to', 'ts', 'k', 'd']) && newData.child('d').isString() && newData.child('d').val().length <= 12000"
           }
         },
+        "mt": {
+          "$ply": {
+            ".write": "$code.length === 5 && !data.exists()",
+            ".validate": "newData.val() === now"
+          }
+        },
         "presence": {
           "$color": {
             ".write": "$color === 'w' || $color === 'b'",
             ".validate": "newData.isBoolean()"
           }
         }
+      }
+    },
+    "mm": {
+      ".read": true,
+      "$tc": {
+        ".write": "!data.exists() || !newData.exists() || data.child('id').val() === newData.child('id').val() || data.child('t').val() < now - 40000",
+        ".validate": "$tc.matches(/^([0-9]{2,6}\\+[0-9]{1,2}|none)$/) && newData.hasChildren(['id', 'code', 'n', 'r', 't']) && newData.child('t').val() === now",
+        "id": { ".validate": "newData.isString() && newData.val().length >= 12 && newData.val().length <= 40" },
+        "code": { ".validate": "newData.isString() && newData.val().length === 5" },
+        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+        "r": { ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 3500" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
       }
     },
     "ac": {
