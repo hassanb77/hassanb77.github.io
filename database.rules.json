@@ -17,6 +17,19 @@
             ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 5"
           }
         },
+        "voice": {
+          "$color": {
+            ".write": "$code.length === 5 && ($color === 'w' || $color === 'b')",
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          }
+        },
+        "sig": {
+          ".indexOn": ["to"],
+          "$id": {
+            ".write": "$code.length === 5",
+            ".validate": "newData.hasChildren(['f', 'fs', 'to', 'ts', 'k', 'd']) && newData.child('d').isString() && newData.child('d').val().length <= 12000"
+          }
+        },
         "presence": {
           "$color": {
             ".write": "$color === 'w' || $color === 'b'",
